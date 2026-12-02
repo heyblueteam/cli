@@ -142,13 +142,24 @@ func runRecordsSetValue(cmd *cobra.Command, opts recordSetValueOptions) error {
 		return fmt.Errorf("failed to set database record value: %w", err)
 	}
 
-	if opts.format == "json" {
-		return printJSON(raw)
-	}
-
 	var response recordWriteResponse
 	if err := json.Unmarshal(raw, &response); err != nil {
+		if opts.format == "json" {
+			return printJSON(raw)
+		}
 		return fmt.Errorf("failed to parse write response: %w", err)
+	}
+
+	// JSON mode prints the body first, then fails on a refused write so
+	// scripts see a non-zero exit like text mode.
+	if opts.format == "json" {
+		if err := printJSON(raw); err != nil {
+			return err
+		}
+		if response.Outcome != "ACCEPTED" && response.Outcome != "REPLAYED" {
+			return fmt.Errorf("write %s: %s", response.Outcome, recordRejectionMessage(response))
+		}
+		return nil
 	}
 
 	switch response.Outcome {

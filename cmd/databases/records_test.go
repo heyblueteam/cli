@@ -402,3 +402,66 @@ func TestRecordsSetValueDateRequiresJSON(t *testing.T) {
 		t.Fatalf("date non-JSON error = %v", err)
 	}
 }
+
+func TestRecordsListCSVReportsMorePagesOnStderr(t *testing.T) {
+	var got recordsTestRequest
+	recordsStartServer(t, `{"rows":[
+		{"record":{"id":"r_1","createdAt":"c","updatedAt":"u"},"membership":{"archived":true},"fields":[]}
+	],"nextCursor":"cur_2","hasMore":true}`, &got)
+
+	cmd := newRecordsListCmd()
+	cmd.SetArgs([]string{"--database", "t_1", "--workspace", "ws_1", "--format", "csv", "--archived", "--limit", "1"})
+	cmd.SilenceUsage = true
+	var stdout, stderr bytes.Buffer
+	cmd.SetOut(&stdout)
+	cmd.SetErr(&stderr)
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(stdout.String(), "cur_2") {
+		t.Fatalf("stdout must stay pure CSV: %q", stdout.String())
+	}
+	for _, want := range []string{"More records available", "--after cur_2", "--archived", "--limit 1", "--format csv"} {
+		if !strings.Contains(stderr.String(), want) {
+			t.Fatalf("stderr %q does not contain %q", stderr.String(), want)
+		}
+	}
+}
+
+func TestRecordsSetValueJSONFailsOnRejection(t *testing.T) {
+	for _, outcome := range []string{"REJECTED", "CONFLICT"} {
+		var got recordsTestRequest
+		recordsStartServer(t, `{"outcome":"`+outcome+`","rejection":{"code":"X","message":"nope"}}`, &got)
+
+		cmd := newRecordsSetValueCmd()
+		cmd.SetArgs([]string{
+			"--database", "t_1", "--record", "r_1", "--field", "f_1",
+			"--kind", "text", "--value", "hello", "--workspace", "ws_1", "--format", "json",
+		})
+		cmd.SilenceUsage = true
+		var err error
+		out := recordsCaptureStdout(t, func() { err = cmd.Execute() })
+		if err == nil || !strings.Contains(err.Error(), "write "+outcome) {
+			t.Fatalf("%s: err = %v, want write %s error", outcome, err, outcome)
+		}
+		if !strings.Contains(out, outcome) {
+			t.Fatalf("%s: JSON body not printed: %q", outcome, out)
+		}
+	}
+}
+
+func TestRecordsSetValueJSONSucceedsOnAccepted(t *testing.T) {
+	var got recordsTestRequest
+	recordsStartServer(t, `{"outcome":"ACCEPTED"}`, &got)
+	cmd := newRecordsSetValueCmd()
+	cmd.SetArgs([]string{
+		"--database", "t_1", "--record", "r_1", "--field", "f_1",
+		"--kind", "text", "--value", "hello", "--workspace", "ws_1", "--format", "json",
+	})
+	cmd.SilenceUsage = true
+	var err error
+	recordsCaptureStdout(t, func() { err = cmd.Execute() })
+	if err != nil {
+		t.Fatal(err)
+	}
+}

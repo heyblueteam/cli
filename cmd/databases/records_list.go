@@ -112,7 +112,7 @@ func runRecordsList(cmd *cobra.Command, opts recordListOptions) error {
 	case "json":
 		return printJSON(raw)
 	case "csv":
-		return printRecordsCSV(cmd, raw)
+		return printRecordsCSV(cmd, raw, opts)
 	default:
 		return printRecordsText(cmd, raw, opts)
 	}
@@ -145,12 +145,12 @@ func printRecordsText(cmd *cobra.Command, raw json.RawMessage, opts recordListOp
 
 	if parsed.HasMore {
 		fmt.Fprintln(out)
-		fmt.Fprintf(out, "Next page: blue databases records list --database %s --after %s --workspace %s\n", opts.database, parsed.NextCursor, opts.workspace)
+		fmt.Fprintf(out, "Next page: %s\n", recordsNextPageCommand(cmd, opts, parsed.NextCursor))
 	}
 	return nil
 }
 
-func printRecordsCSV(cmd *cobra.Command, raw json.RawMessage) error {
+func printRecordsCSV(cmd *cobra.Command, raw json.RawMessage, opts recordListOptions) error {
 	parsed, err := decodeRecordsResponse(raw)
 	if err != nil {
 		return err
@@ -195,7 +195,33 @@ func printRecordsCSV(cmd *cobra.Command, raw json.RawMessage) error {
 		}
 	}
 	writer.Flush()
-	return writer.Error()
+	if err := writer.Error(); err != nil {
+		return err
+	}
+	// stderr keeps stdout valid CSV while still telling the caller the page is partial.
+	if parsed.HasMore {
+		fmt.Fprintf(cmd.ErrOrStderr(), "More records available. Next page: %s\n", recordsNextPageCommand(cmd, opts, parsed.NextCursor))
+	}
+	return nil
+}
+
+// recordsNextPageCommand rebuilds the command for the next page, keeping the
+// flags that change which rows the cursor refers to.
+func recordsNextPageCommand(cmd *cobra.Command, opts recordListOptions, cursor string) string {
+	parts := []string{"blue databases records list", "--database", opts.database, "--after", cursor, "--workspace", opts.workspace}
+	if company, err := cmd.Flags().GetString("company"); err == nil && company != "" {
+		parts = append(parts, "--company", company)
+	}
+	if opts.archived {
+		parts = append(parts, "--archived")
+	}
+	if opts.limit != 50 {
+		parts = append(parts, "--limit", strconv.Itoa(opts.limit))
+	}
+	if opts.format != "text" {
+		parts = append(parts, "--format", opts.format)
+	}
+	return strings.Join(parts, " ")
 }
 
 // decodeRecordsResponse decodes the raw list response. Field values stay as
