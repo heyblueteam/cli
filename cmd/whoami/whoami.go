@@ -21,11 +21,11 @@ var Cmd = &cobra.Command{
 var whoamiFormat string
 
 type whoamiResult struct {
-	User             whoamiUser    `json:"user"`
-	Company          whoamiCompany `json:"company"`
-	APIURL           string        `json:"apiUrl"`
-	DefaultWorkspace string        `json:"defaultWorkspace,omitempty"`
-	ConfigPath       string        `json:"configPath"`
+	User             whoamiUser     `json:"user"`
+	Company          *whoamiCompany `json:"company"`
+	APIURL           string         `json:"apiUrl"`
+	DefaultWorkspace string         `json:"defaultWorkspace,omitempty"`
+	ConfigPath       string         `json:"configPath"`
 }
 
 type whoamiUser struct {
@@ -71,9 +71,13 @@ func runWhoami(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to read identity: %w", err)
 	}
 
+	var company *whoamiCompany
+	if config.CompanyID != "" {
+		company = &response.Company
+	}
 	result := whoamiResult{
 		User:             response.CurrentUser,
-		Company:          response.Company,
+		Company:          company,
 		APIURL:           config.APIUrl,
 		DefaultWorkspace: config.DefaultWorkspace,
 		ConfigPath:       common.ConfigPath(),
@@ -126,7 +130,7 @@ func printText(result whoamiResult) {
 	}
 
 	fmt.Println("\nCompany")
-	if result.Company.ID == "" {
+	if result.Company == nil || result.Company.ID == "" {
 		fmt.Println("  (none selected; use --company <slug> or 'blue company use <slug>')")
 	} else {
 		fmt.Printf("  Name:        %s\n", result.Company.Name)
