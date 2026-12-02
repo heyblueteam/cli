@@ -5,7 +5,7 @@ icon: SquareCheck
 order: 0
 ---
 
-Records are the core unit of work in Blue: the cards you create in a list, assign to people, tag, date, and fill with custom field values. In the API a record is a `Record` object, and it lives inside a list (`RecordList`) within a workspace (`Workspace`).
+Records are the core unit of work in Blue: the cards you create in a list, assign to people, tag, date, and fill with custom field values. In the API a record is a `Record` object with one or more database homes within workspaces (`Workspace`). A database record does not need a list (`RecordList`).
 
 This section covers creating records and every operation you reach for next - reading, updating, moving, completing, and organizing them. The most common starting point, `createRecord`, is documented in full below.
 
@@ -18,6 +18,8 @@ blue-workspace-id: project_123
 ```
 
 The `blue-workspace-id` header scopes record operations to one workspace. Company and project headers accept either an ID or a slug. Header names are case-insensitive.
+
+For explicit database creation, singleton reads, field writes, files, color, delete, and restore, see [Database Records](/api/records/database-records). The `createRecord` examples below use the workspace/list contract.
 
 ## Operations
 
@@ -40,9 +42,9 @@ Two lifecycle mutations don't yet have dedicated pages but round out the record 
 
 | Operation           | GraphQL                                                    | Description                                                                                                                                            |
 | ------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Delete a record     | `deleteRecord(input: DeleteRecordInput!): MutationResult!` | Move a record to Trash. `DeleteRecordInput` takes a single `todoId: String!`. Reversible with `restoreRecord(id: String!)` until the record is purged. |
-| Restore a record    | `restoreRecord(id: String!): Record!`                      | Restore a record from Trash to its list (or the first available list if its original list is gone). Workspace `OWNER`/`ADMIN` only.                    |
-| Bulk-update records | `updateRecords(input: UpdateRecordsInput!): Boolean!`      | Apply the same change to many records at once.                                                                                                         |
+| Delete a record     | `deleteRecord(input: DeleteRecordInput!): MutationResult!` | Move a record to Trash. `DeleteRecordInput` takes `todoId: String!` and optional `databaseId: ID`. Reversible with `restoreRecord(id: String!)` until the record is purged. |
+| Restore a record    | `restoreRecord(id: String!, databaseId: ID): Record!`                      | Restore a record from Trash to its list (or the first available list if its original list is gone). Workspace `OWNER`/`ADMIN` only.                    |
+| Bulk-update records | `updateRecords(input: UpdateRecordsInput!): Boolean!`      | Apply the same change to many records at once. Above 100 records, use `startBulkEdit` to run the change as a background job. See [Bulk edits](/api/records/database-records#bulk-edits). |
 
 ## Create a record
 

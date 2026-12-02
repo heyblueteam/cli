@@ -80,7 +80,7 @@ subscription OnLookupProgress {
 
 ### Response
 
-This field returns `JSON` — there is no sub-selection. The payload is the progress object published by the server for the matching workspace.
+This field returns `JSON` — there is no sub-selection. LOOKUP field definition backfills publish progress for the mounted records in that workspace. `processed` counts records whose lookup computation receipts are durably delivered; `total` is the number of eligible live records counted when the pass starts. Each durable progress page contains at most 25 lookup computations. A page is published only after all lookup effects in that page have committed. Queue acceptance is not progress. Retry attempts do not advance `processed` or publish failure. A terminal failure is published only after a child lookup computation exhausts its retries and its failed receipt is durable. Per-record lookup updates outside a workspace backfill do not emit a misleading 1/1 event.
 
 ```json
 {
@@ -89,11 +89,14 @@ This field returns `JSON` — there is no sub-selection. The payload is the prog
       "projectId": "project_123",
       "progress": 60,
       "processed": 120,
-      "total": 200
+      "total": 200,
+      "status": "RUNNING"
     }
   }
 }
 ```
+
+The `projectId`, `progress`, `processed`, and `total` fields are the stable client contract. `status` is an optional hint (`RUNNING`, `COMPLETED`, or `FAILED`). Failure payloads use a generic `error` string. Events contain no record IDs or field values.
 
 <Callout variant="info" title="JSON payload, not a typed object">
 

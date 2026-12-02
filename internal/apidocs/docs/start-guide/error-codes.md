@@ -7,7 +7,7 @@ order: 99
 
 When a Blue GraphQL operation fails, the response contains a top-level `errors` array instead of (or alongside) `data`. Each entry carries a human-readable `message` and a machine-readable code at `extensions.code`. Switch on `extensions.code` in your client — never parse the `message` string, which is wording that can change.
 
-Blue throws **147 intentional error codes** from `api/src/lib/errors.ts`. They are listed in full below, grouped by area. Two codes are not in that file but you will still see them: `BAD_USER_INPUT` (input validation) and `INTERNAL_SERVER_ERROR` (the masked code applied to unexpected server failures — see [Safe vs. masked errors](#safe-vs-masked-errors)).
+Blue throws **150 intentional error codes** from `api/src/lib/errors.ts`. They are listed in full below, grouped by area. Two codes are not in that file but you will still see them: `BAD_USER_INPUT` (input validation) and `INTERNAL_SERVER_ERROR` (the masked code applied to unexpected server failures — see [Safe vs. masked errors](#safe-vs-masked-errors)).
 
 ## Error response shape
 
@@ -158,6 +158,10 @@ for (const err of errors) {
     case 'RATE_LIMITED':
       // Back off and retry (see Rate Limits).
       break
+    case 'WRITE_OUTCOME_UNKNOWN':
+      // Refresh and check saved state before trying again.
+      // Replay automatically only with the original durable mutation identity.
+      break
     case 'TODO_NOT_FOUND':
       // The record doesn't exist or you can't access it.
       break
@@ -166,6 +170,8 @@ for (const err of errors) {
   }
 }
 ```
+
+`WRITE_OUTCOME_UNKNOWN` means the change may have committed. Do not assume it failed or repeat a create with a new identity. Refresh and check the saved state first. Durable sync commands can replay the original `clientMutationId`; keep the same payload and use bounded backoff.
 
 ## Rate limiting
 
@@ -199,7 +205,7 @@ Every code below is thrown by the API. Messages are the exact strings the server
 | `PLAN_LIMIT_REACHED`    | _(varies; see structured detail above)_                                               |
 | `PRO_REQUIRED`          | This feature requires a Pro subscription.                                             |
 | `COMPANY_BANNED`        | Company is banned                                                                     |
-| `COMPANY_REFUNDED`      | This organization was refunded and is locked. Contact support@blue.app to reactivate. |
+| `COMPANY_REFUNDED`      | This organization was refunded and is locked. Contact manny@blue.app to reactivate. |
 | `NOT_AVAILABLE_COUNTRY` | This service is currently not available in your country.                              |
 | `RATE_LIMITED`          | Too many requests, please try again later.                                            |
 
@@ -268,6 +274,7 @@ Every code below is thrown by the API. Messages are the exact strings the server
 | `TODO_UDPATE_LIMIT`                 | You are updating too many todos                                                                                                                                                                                                                                       |
 | `TITLE_EDIT_NOT_ALLOWED`            | Cannot edit title when name formula is enabled.                                                                                                                                                                                                                       |
 | `FIELD_REFERENCED_BY_FORMULA`       | Cannot delete field "`…`" - it is used in the project name formula.                                                                                                                                                                                                   |
+| `FIELD_HAS_DEPENDENTS`              | _(names the blocking fields in `extensions.data.blockingFieldIds`)_                                                                                                                                                                                                   |
 | `FORMULA_RECOMPUTATION_IN_PROGRESS` | A name formula recomputation is already in progress.                                                                                                                                                                                                                  |
 | `WIP_LIMIT_REACHED`                 | _(names the list; carries `listTitle`, `limit`, `remaining`)_                                                                                                                                                                                                         |
 | `BULK_UPDATE_PARTIALLY_APPLIED`     | Bulk update stopped at record X (reason). N of M records were updated; K were not. _(`extensions` carries `appliedRecordIds`, `notAppliedRecordIds` and `retryAdvice`: retry the whole request, or only `notAppliedRecordIds` when the advice is `NOT_APPLIED_ONLY`)_ |
@@ -365,18 +372,19 @@ The two non-retryable codes mean different things: `INVALID_PLACEMENT` says the 
 
 ### Files, folders & documents
 
-| Code                                | Message                                                    |
-| ----------------------------------- | ---------------------------------------------------------- |
-| `FILE_NOT_FOUND`                    | File was not found.                                        |
-| `UNABLE_TO_DELETE_FILE`             | Unable to delete the file.                                 |
-| `FILES_DISABLED_FOR_ROLE`           | File uploads are disabled for your role in this workspace. |
-| `FOLDER_NOT_FOUND`                  | Folder was not found.                                      |
-| `DOCUMENT_NOT_FOUND`                | Document not found.                                        |
-| `PORTABLE_DOCUMENT_NOT_FOUND`       | Portable document was not found.                           |
-| `PORTABLE_DOCUMENT_FIELD_NOT_FOUND` | Portable document field was not found.                     |
-| `ANALYTICS_FOLDER_NOT_FOUND`        | Analytics folder was not found.                            |
-| `FAVORITE_NOT_FOUND`                | Favorite was not found.                                    |
-| `FAVORITE_FOLDER_NOT_FOUND`         | Favorite folder was not found.                             |
+| Code                                | Message                                                               |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| `FILE_NOT_FOUND`                    | File was not found.                                                   |
+| `UNABLE_TO_DELETE_FILE`             | Unable to delete the file.                                            |
+| `FILES_DISABLED_FOR_ROLE`           | File uploads are disabled for your role in this workspace.            |
+| `FOLDER_NOT_FOUND`                  | Folder was not found.                                                 |
+| `DOCUMENT_NOT_FOUND`                | Document not found.                                                   |
+| `COLLAB_SESSION_EXPIRED`            | This document session has expired. Reopen the document before saving. |
+| `PORTABLE_DOCUMENT_NOT_FOUND`       | Portable document was not found.                                      |
+| `PORTABLE_DOCUMENT_FIELD_NOT_FOUND` | Portable document field was not found.                                |
+| `ANALYTICS_FOLDER_NOT_FOUND`        | Analytics folder was not found.                                       |
+| `FAVORITE_NOT_FOUND`                | Favorite was not found.                                               |
+| `FAVORITE_FOLDER_NOT_FOUND`         | Favorite folder was not found.                                        |
 
 ### Forms
 
@@ -441,6 +449,7 @@ An import that would exceed your plan's per-workspace record cap is rejected bef
 | Code                         | Message                                                                                                                                                                                                                                      |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `RESOURCE_NOT_FOUND`         | Resource was not found.                                                                                                                                                                                                                      |
+| `WRITE_OUTCOME_UNKNOWN`      | The write outcome could not be confirmed. Refresh to check whether it was saved before trying again. |
 | `RECORD_ENGINE_WRITE_FREEZE` | Writes are paused for scheduled maintenance. Please try again shortly. _(raised while a record-storage migration holds writes; retry after the maintenance window)_                                                                          |
 | `QUERY_TOO_COMPLEX`          | Query is too expensive: cost N exceeds the maximum of M. Request fewer fields, or page through the results. _(raised during validation, before any resolver runs; `extensions.complexity` and `extensions.maxComplexity` carry the numbers)_ |
 | `DEMO_ALREADY_IN_PROGRESS`   | A demo is already being set up for this account. Please wait for it to finish before starting another.                                                                                                                                       |

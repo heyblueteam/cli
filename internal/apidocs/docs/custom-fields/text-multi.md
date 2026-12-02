@@ -105,7 +105,7 @@ mutation SetTextMultiRichValue {
 | `todoId`        | `String!` | Yes      | ID of the record to write to.                                                                                                                                           |
 | `customFieldId` | `String!` | Yes      | ID of the `TEXT_MULTI` field.                                                                                                                                           |
 | `text`          | `String`  | No       | The text to store. Newlines are preserved. Ignored when `html` is also set. Omit both to clear the value.                                                               |
-| `html`          | `String`  | No       | Rich-text HTML to store. Sanitized server-side to a formatting-only allowlist (no images, files, embeds, tables, or mentions); `text` is derived from it automatically. |
+| `html`          | `String`  | No       | Rich-text HTML to store. Sanitized server-side; formatting, uploaded images and uploaded file/attachment nodes are kept, while scripts, embeds, tables, mentions, and images from other hosts are stripped. `text` is derived from it automatically. |
 
 You can also set the value when creating a record. `CreateRecordInput.customFields` takes `CreateRecordInputCustomField` entries (`{ customFieldId, value }`), where `value` is the text passed as a string:
 
@@ -195,7 +195,8 @@ When a `CustomField` is read through `Record.customFields`, these fields carry t
 
 - Text is stored verbatim through the API: no trimming, no length limit beyond the column's storage capacity, and full Unicode support. Forms applied to the field may trim whitespace and enforce required-ness; the direct API does not.
 - `text`/`value` are always plain text — CSV export, automations, webhooks, and this `value` field never receive HTML, regardless of how the value was set. `html` is the only field that carries formatting; read it explicitly if you need it.
-- `html` accepts a formatting-only allowlist (paragraphs, headings, bold/italic/underline/strikethrough, inline code, bullet/ordered lists, links) — images, files, embeds, tables, and mentions are stripped on write.
+- `html` accepts paragraphs, headings, bold/italic/underline/strikethrough, inline code, bullet/ordered lists, links, uploaded images (`/uploads/<uid>/<name>`), and uploaded file/attachment nodes. Scripts, embeds, tables, mentions, and images from any other host are stripped on write: a rich-text value never fetches from a third party.
+- An attachment node must reference a confirmed upload the caller may attach. An inline image whose File is missing or out of reach keeps its markup without a link — legacy descriptions are full of them — so it renders nothing new and grants no access.
 - `value` is only populated when the `CustomField` is read in a record context (through `Record.customFields`). On a bare field definition fetched from the [`customFields`](/api/custom-fields/list-custom-fields) query it is `null`.
 - `TEXT_MULTI` and `TEXT_SINGLE` share storage and validation; this parity is current behavior, not a guaranteed contract.
 

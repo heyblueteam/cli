@@ -331,7 +331,7 @@ Events are filtered per delivered event, not just at connection time. Subscribin
 
 - **`subscribeToActivity`** delivers an event only when it matches the `companyId` / `projectId` you named **and** you are a member of that workspace or organization. Activity in workspaces you can't access is never delivered, and an extra field-permission filter drops entries you aren't allowed to see even within a workspace you belong to.
 - **`subscribeToMyMention`** delivers only mentions where you are the mentionee (the `node` or `previousValues` `mentionee` is the connection's user). You never receive other users' mentions.
-- **`onMarkAllMentionsAsRead`** delivers an event only when every mention in the batch belongs to you, so it fires for your own "mark all read" action.
+- **`onMarkAllMentionsAsRead`** delivers an event only for your own "mark all read" action. When nothing was unread, you receive an empty array; other users receive nothing.
 - **`onMarkAllActivityAsSeen`** delivers an event only when the named `userId` is a member of the workspace where the feed was marked seen — pass your own user ID to watch your own feed.
 
 ## Related

@@ -100,10 +100,12 @@ Configures a `SCHEDULED` trigger. `hour`, `minute`, and `timezone` are always re
 
 ### AutomationTriggerMetadataInput
 
-| Parameter        | Type      | Required | Description                                                                                            |
-| ---------------- | --------- | -------- | ------------------------------------------------------------------------------------------------------ |
-| `incompleteOnly` | `Boolean` | No       | Only fire for incomplete records (for due-date triggers).                                              |
-| `offset`         | `Int`     | No       | Minutes before/after the due date to fire. Read by `DUE_DATE_EXPIRED` to schedule its monitoring jobs. |
+| Parameter             | Type                      | Required | Description                                                                                                                                                                                                                       |
+| --------------------- | ------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `incompleteOnly`      | `Boolean`                 | No       | Only fire for incomplete records (for due-date triggers).                                                                                                                                                                         |
+| `offset`              | `Int`                     | No       | Minutes before/after the due date to fire. Read by `DUE_DATE_EXPIRED` to schedule its monitoring jobs.                                                                                                                            |
+| `commentSource`       | `AutomationCommentSource` | No       | `COMMENT_ADDED` only. `USERS` runs for comments typed in Blue. `EMAIL` runs for comments that arrive by inbound email. Omit for any comment. `EMAIL` cannot be combined with `commenterIds`, `mentioneeIds` or `mentionedGroups`. |
+| `senderEmailContains` | `String`                  | No       | `COMMENT_ADDED` with `commentSource: EMAIL` only. Runs only when the sender address contains this text (not case-sensitive).                                                                                                      |
 
 ### CreateAutomationActionInput
 

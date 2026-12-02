@@ -443,7 +443,7 @@ The URL needs both `uid` and `filename` — the `uid` alone returns `404`. Alway
 
 ## Attaching files to records and comments
 
-There is no separate "attach file" mutation. To make an uploaded file appear as a clickable attachment inside a comment — exactly as it does in the Blue UI — embed its metadata as an HTML `<div>` in the comment body and set `tiptap: true`.
+Embed the uploaded file's metadata as an HTML `<div>` in the comment body. For record comments, Blue recognizes image attachment blocks automatically. Set `tiptap: true` for other file attachments.
 
 Comments are created with the `createComment` mutation; records are `Record` objects, so a record comment uses `category: TODO`.
 
@@ -451,7 +451,7 @@ Comments are created with the `createComment` mutation; records are `Record` obj
 
 1. Upload the file to get its `uid`, `name`, `size`, `type`, and `extension`.
 2. Embed each file as an attachment `<div>` in the comment HTML.
-3. Set `tiptap: true` in `CreateCommentInput` — **required** for the API to parse the attachment markup.
+3. Set `tiptap: true` in `CreateCommentInput` for general file attachments.
 
 Each attachment is one element:
 
@@ -472,6 +472,22 @@ The `file` attribute is a JSON string built from the upload response:
 | `type`      | string | `"application/pdf"`           |
 | `extension` | string | `"pdf"`                       |
 
+### Image attachments in record comments
+
+Upload the image to the record's workspace using the same account that will post the comment. Include `data-type="image"` and the image's upload metadata. You can omit `tiptap` when the comment uses this format.
+
+```html
+<div
+  class="attachment"
+  data-type="image"
+  file='{"uid":"FILE_UID","name":"drawing.png","size":12345,"type":"image/png","extension":"png"}'
+></div>
+```
+
+Blue links the file to the comment. Boards configured to take covers from comments can use the image.
+
+If the same comment includes other editor attachment blocks, Blue validates and links those uploads too. Use the same attachment format throughout the comment. Comments containing legacy Trix attachments keep the legacy format when `tiptap` is omitted.
+
 ### CreateCommentInput
 
 | Parameter    | Type               | Required | Description                                                      |
@@ -480,7 +496,7 @@ The `file` attribute is a JSON string built from the upload response:
 | `text`       | `String!`          | Yes      | Plain-text fallback of the comment.                              |
 | `category`   | `CommentCategory!` | Yes      | `TODO`, `DISCUSSION`, or `STATUS_UPDATE`.                        |
 | `categoryId` | `String!`          | Yes      | ID of the record, chat, or status update the comment belongs to. |
-| `tiptap`     | `Boolean`          | No       | Set `true` so attachment markup is parsed.                       |
+| `tiptap`     | `Boolean`          | No       | Set `true` for general attachments. Optional for image blocks on record comments. |
 | `parentId`   | `String`           | No       | ID of the comment this replies to.                               |
 
 ### Example
@@ -545,7 +561,7 @@ comment_with_attachments("todo_123", "Here is the report you requested.", [file]
 
 | Mistake                                                                  | Result                                                                   |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| Omitting `tiptap: true`                                                  | The attachment `<div>`s are ignored — files won't appear in the comment. |
+| Omitting `tiptap: true` for general file attachments                       | The files are not linked to the comment.                            |
 | Using a placeholder `type` (e.g. `"file"`) instead of the real MIME type | The file may not render correctly in the UI.                             |
 | Building the URL with `uid` alone                                        | `404` — the URL needs both `uid` and `filename`.                         |
 | Not URL-encoding the filename                                            | Broken links for filenames with spaces or special characters.            |

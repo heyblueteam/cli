@@ -17,7 +17,7 @@ Streams online/offline transitions for the people you share an organization with
 
 Presence is wired directly to the WebSocket connection lifecycle. When a client completes the `onConnect` handshake the server runs `handleUserConnect`; when the socket closes it runs `handleUserDisconnect`. A user is "online" while they hold at least one open connection, so opening a second tab does not re-fire an online event and closing one of two tabs does not fire an offline event — only the first connect and the last disconnect publish. Presence keys carry a 5-minute TTL, so a connection that dies without a clean close is reaped shortly after.
 
-This replaces the deprecated `subscribeToNetworkStatus`.
+This replaces `subscribeToNetworkStatus`, which is deprecated and never emits.
 
 ### Request
 
@@ -82,7 +82,7 @@ Each event is a `User`. `isOnline` reflects the transition that triggered the ev
 
 <Callout variant="info" title="Use this, not subscribeToNetworkStatus">
 
-`subscribeToNetworkStatus` is deprecated and exists only for backward compatibility. Build presence on `subscribeToUserPresence`.
+`subscribeToNetworkStatus` is deprecated. It never emits and will be removed. Build presence on `subscribeToUserPresence`.
 
 </Callout>
 

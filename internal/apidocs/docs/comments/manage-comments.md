@@ -52,7 +52,7 @@ mutation CreateComment {
 | `text`       | `String!`          | Yes      | The plain-text rendering of the body, used in notifications, search, and clients that don't render HTML.                                            |
 | `category`   | `CommentCategory!` | Yes      | Which surface to comment on: `TODO`, `DISCUSSION`, or `STATUS_UPDATE`.                                                                              |
 | `categoryId` | `String!`          | Yes      | The id of the target — a record id (`TODO`), chat id (`DISCUSSION`), or status update id (`STATUS_UPDATE`).                                   |
-| `tiptap`     | `Boolean`          | No       | Set `true` if `html` is Tiptap-formatted; the server then runs the Tiptap sanitizer (which also extracts image/file nodes). Omit for standard HTML. |
+| `tiptap`     | `Boolean`          | No       | Set `true` for editor attachment markup. When omitted, Blue recognizes image attachment blocks on record comments. |
 | `parentId`   | `String`           | No       | The id of an existing comment on the same target to reply to. Creates a threaded reply. Threads are at most two levels deep.                        |
 
 #### CommentCategory

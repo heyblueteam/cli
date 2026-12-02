@@ -5,9 +5,11 @@ icon: FileEdit
 order: 3
 ---
 
+For records in multiple databases, see [Database Records](/api/records/database-records) for explicit database scope, supported operations, and field-value formats.
+
 Use the `setRecordCustomField` mutation to write a value to a custom field on a single record. The mutation is an upsert: it creates the value if the field is empty on that record, or overwrites the existing value. Records are `Record` objects in the API; custom fields are `CustomField` objects, scoped to a workspace.
 
-Each field type reads a different parameter from the input (text, number, option IDs, assignee IDs, and so on). Send only the parameter that matches the field's `type` — see the [Value reference](#value-reference) below. To set values on many records at once, use `bulkSetCustomField` instead.
+Each field type reads a different parameter from the input (text, number, option IDs, assignee IDs, and so on). Send only the parameter that matches the field's `type` — see the [Value reference](#value-reference) below. For records in the migrated workspace database, `bulkSetCustomField` supports bulk writes. It is not a replacement for explicit field writes across native databases.
 
 ## Request
 
@@ -43,7 +45,8 @@ blue-workspace-id: project_123
 | Parameter                     | Type        | Required | Description                                                                         |
 | ----------------------------- | ----------- | -------- | ----------------------------------------------------------------------------------- |
 | `todoId`                      | `String!`   | Yes      | The record to write to.                                                             |
-| `customFieldId`               | `String!`   | Yes      | The custom field to set. Must belong to the same workspace as the record.           |
+| `databaseId` | `ID` | No | Select the database home. Required when native database homes are ambiguous. |
+| `customFieldId`               | `String!`   | Yes      | The custom field to set. Must be mounted on the selected database.           |
 | `text`                        | `String`    | No       | Value for `TEXT_SINGLE`, `TEXT_MULTI`, `PHONE`, `EMAIL`, `URL`.                     |
 | `number`                      | `Float`     | No       | Value for `NUMBER`, `PERCENT`, `RATING`, `CURRENCY`, `TIME_DURATION`.               |
 | `currency`                    | `String`    | No       | ISO 4217 currency code for a `CURRENCY` field (e.g. `"USD"`), paired with `number`. |
@@ -241,6 +244,7 @@ Both inputs share the same three required fields.
 | Parameter       | Type      | Required | Description                                    |
 | --------------- | --------- | -------- | ---------------------------------------------- |
 | `todoId`        | `String!` | Yes      | The record holding the `FILE` custom field.    |
+| `databaseId` | `ID` | No | Select the database home. Required when native database homes are ambiguous. |
 | `customFieldId` | `String!` | Yes      | The `FILE` custom field.                       |
 | `fileUid`       | `String!` | Yes      | The uploaded file's UID, from the upload step. |
 

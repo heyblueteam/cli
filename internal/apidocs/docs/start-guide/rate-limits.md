@@ -25,7 +25,19 @@ Each request is checked against three layers (per key, per user, per organizatio
 | **Growth+**  | 100/min     | 200/min  | 300/min |
 | **Scale**    | 200/min     | 400/min  | 600/min |
 
-**Legacy tiers** (pre-2026 AppSumo and direct licenses) all resolve to `200/min` per key, `400/min` per user, `600/min` per org.
+### Legacy tiers
+
+| Tier       | Per API key | Per user | Per org |
+| ---------- | ----------- | -------- | ------- |
+| **Tier 1** | 20/min      | 40/min   | 60/min  |
+| **Tier 2** | 30/min      | 60/min   | 90/min  |
+| **Tier 3** | 50/min      | 100/min  | 150/min |
+| **Tier 4** | 50/min      | 100/min  | 150/min |
+| **Tier 5** | 100/min     | 200/min  | 300/min |
+| **Tier 6** | 100/min     | 200/min  | 300/min |
+| **Tier 7** | 200/min     | 400/min  | 600/min |
+| **Tier 8** | 200/min     | 400/min  | 600/min |
+| **Tier 9** | 200/min     | 400/min  | 600/min |
 
 ### Plan overlays
 
@@ -127,7 +139,7 @@ Some sensitive operations carry their own limit, independent of the tier limits 
 - **Batch with GraphQL.** Fetch multiple resources in a single request instead of many small ones — see [Making Requests](/api/start-guide/making-requests).
 - **Add Pro for 2× headroom.** The Pro add-on doubles all three layers on any tier.
 
-For Enterprise limits, [contact support](mailto:support@blue.app).
+For Enterprise limits, [contact support](mailto:manny@blue.app).
 
 ## Related
 

@@ -52,6 +52,7 @@ mutation RenameWorkspace {
 | `bulkActionDueDate`       | `Boolean`                 | No       | Allow the bulk "due date" action.                                                                                                              |
 | `viewTypeSettings`        | `[ViewTypeSettingInput!]` | No       | Which view types are available and how they are labeled. At least one entry must be enabled.                                                   |
 | `todoFields`              | `[TodoFieldInput]`        | No       | Ordered field layout for records in this workspace.                                                                                            |
+| `deletedFolderIds`        | `[String!]`               | No       | Folders to delete with this `todoFields` save. When set (`[]` counts), folders the save leaves out are kept.                                   |
 | `features`                | `[ProjectFeatureInput]`   | No       | Per-feature toggles for the workspace.                                                                                                         |
 | `coverConfig`             | `TodoCoverConfigInput`    | No       | How record cover images are sourced and displayed.                                                                                             |
 

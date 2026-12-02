@@ -103,6 +103,12 @@ Each event is delivered only if you are a member of the file's workspace. Pass t
 | `previousValues` | `FilePreviousValues` | The file's scalar values before the change. Populated on `UPDATED` and `DELETED` events. |
 | `updatedFields`  | `[String!]`          | Names of the scalar fields that changed on an `UPDATED` event. `null` otherwise.         |
 
+### Delivery and duplicate events
+
+File events use at-least-once delivery. A `DELETED` event can repeat if Redis accepts `PUBLISH` but the publisher cannot save its completion marker. Repeated deletion events carry the same file ID in `previousValues.id`. Treat the pair `mutation` + `previousValues.id` as the idempotency key: apply `DELETED` by removing that file if it is present, and treat an already-absent file as success.
+
+Redis Pub/Sub does not confirm that every connected client received or processed a frame. The publisher's durable receipt records publication progress; it is not a per-client acknowledgement. Clients that need durable delivery must reconcile from their own authoritative data source.
+
 #### File
 
 The most useful fields on the `node`. A `File` also exposes its parent objects (`company`, `project`, `folder`, `comment`, `chat`, `statusUpdate`, `customField`, `document`, `todo`, `user`) — note these are the API field names; select only what you render.

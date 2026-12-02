@@ -111,5 +111,5 @@ Three subscriptions remain in the schema for backward compatibility but should n
 | Deprecated                    | Use instead                                                       |
 | ----------------------------- | ----------------------------------------------------------------- |
 | `subscribeToMention`          | [`subscribeToMyMention`](/api/realtime/activity-notifications)    |
-| `subscribeToNetworkStatus`    | [`subscribeToUserPresence`](/api/realtime/presence-subscriptions) |
-| `subscribeToRecentActiveUser` | — (never implemented; has no publisher — do not use)              |
+| `subscribeToNetworkStatus`    | [`subscribeToUserPresence`](/api/realtime/presence-subscriptions) (the old field never emits and will be removed) |
+| `subscribeToRecentActiveUser` | — (never emitted; will be removed — do not use)                    |

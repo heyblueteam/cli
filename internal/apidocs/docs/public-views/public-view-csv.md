@@ -111,4 +111,4 @@ The view's visible-field allow-list decides the columns. An empty allow-list sho
 
 - [Pagination and filtering](/api/start-guide/pagination-and-filtering) — the paging rules this export follows internally.
 - [Rate limits](/api/start-guide/rate-limits) — the 2-per-60-seconds ceiling.
-- [Public views](/docs/workspaces/public-views) — create and configure the views.
+- [Public views](/docs/databases/public-views) — create and configure the views.

@@ -5,6 +5,8 @@ icon: List
 order: 1
 ---
 
+For records in multiple databases, see [Database Records](/api/records/database-records) for explicit database scope, supported operations, and field-value formats.
+
 Use the `recordQueries.todos` query to read records from Blue with filtering, sorting, and pagination. Records are `Record` objects in the API; in the app they appear as the cards inside a workspace's lists. A single call can span one organization, several workspaces, or a precise slice defined by assignees, tags, dates, and custom-field conditions.
 
 This query filters records by field values. It is not the search operation: full-text search has its own server-side queries, `searchRecords` and `searchGenericRecords`.

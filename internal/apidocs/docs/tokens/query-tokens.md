@@ -1,6 +1,6 @@
 ---
 title: List Tokens
-description: Page through your own personal access tokens to audit names, scopes, expiry, and last-used dates.
+description: Page through your own personal access tokens to audit names, expiry, and last-used dates.
 icon: List
 order: 2
 ---
@@ -20,7 +20,6 @@ query ListTokens {
       id
       uid
       name
-      scopes
       expiredAt
       lastUsedAt
       createdAt
@@ -58,7 +57,6 @@ This is a user-session operation — send it with your login session (Firebase/J
           "id": "clm4n8qwx000008l0g4oxdqn7",
           "uid": "clm4n8qwx000108l0a1b2c3d4",
           "name": "ci-deploy-bot",
-          "scopes": null,
           "expiredAt": "2026-12-31T23:59:59.000Z",
           "lastUsedAt": "2026-05-28T09:14:02.000Z",
           "createdAt": "2026-05-01T12:00:00.000Z",
@@ -68,7 +66,6 @@ This is a user-session operation — send it with your login session (Firebase/J
           "id": "clm4n8qwx000208l0e5f6g7h8",
           "uid": "clm4n8qwx000308l0i9j0k1l2",
           "name": "zapier-integration",
-          "scopes": null,
           "expiredAt": null,
           "lastUsedAt": null,
           "createdAt": "2026-04-15T08:30:00.000Z",
@@ -96,7 +93,6 @@ This is a user-session operation — send it with your login session (Firebase/J
 | `uid`        | `String!`   | The unprefixed **Token ID**, sent as the `blue-token-id` header when authenticating with this token.                             |
 | `name`       | `String!`   | The label you gave the token at creation (max 50 characters).                                                                      |
 | `secret`     | `String`    | Always `null` from this query. The plaintext Secret is returned only on the create response; Blue stores only a bcrypt hash of it. |
-| `scopes`     | `String`    | Reserved. Not currently persisted or enforced — see [Scopes](#scopes). Always `null` in practice.                                  |
 | `expiredAt`  | `DateTime`  | When the token stops authenticating. `null` means the token never expires. A past value means the token is already rejected.       |
 | `lastUsedAt` | `DateTime`  | When the token last authenticated a request, for auditing. `null` if it has never been used.                                       |
 | `createdAt`  | `DateTime!` | When the token was created. Results are ordered by this field, descending (newest first).                                          |
@@ -114,13 +110,9 @@ This is a user-session operation — send it with your login session (Firebase/J
 | `hasNextPage`     | `Boolean!` | `true` if another page follows.                                    |
 | `hasPreviousPage` | `Boolean!` | `true` if a previous page exists.                                  |
 
-## Scopes
-
-The `scopes` field exists on the type but is **reserved and not yet enforced**. A value passed to `createPersonalAccessToken` is validated and then discarded — it is never written to the database — and authentication never reads it. Every token therefore carries the full permissions of its owning user, and `scopes` reads back as `null`. Do not rely on it to scope-limit a token.
-
 ## Permissions
 
-This query returns only the calling user's own tokens; there is no way to list another user's tokens or every token in an organization.
+This query returns only the calling user's own tokens; there is no way to list another user's tokens or every token in an organization. Every token carries the full access of its owning user.
 
 <Callout variant="warning" title="Token management needs a user session">
 

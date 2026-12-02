@@ -44,7 +44,7 @@ mutation AddComment {
 | `categoryId` | `String!`          | Yes      | ID of the entity being commented on. For `TODO`, this is the record (`Record`) ID.                                                           |
 | `html`       | `String!`          | Yes      | Rendered HTML of the comment. Sanitized on the server before it is stored.                                                                   |
 | `text`       | `String!`          | Yes      | Plain-text version of the comment, used as a fallback and for search.                                                                        |
-| `tiptap`     | `Boolean`          | No       | Enables TipTap-aware sanitization. Set `true` to parse embedded file-attachment `<div>` elements. Without it, attachment markup is stripped. |
+| `tiptap`     | `Boolean`          | No       | Set `true` to attach files from editor markup. When omitted, Blue recognizes image attachment blocks in record comments. |
 | `parentId`   | `String`           | No       | ID of the comment to reply to. Omit for a top-level comment; set it to nest this comment as a threaded reply.                                |
 
 ### CommentCategory
@@ -142,7 +142,7 @@ mutation AddReply {
 
 ## File attachments
 
-To attach an uploaded file so it renders as a clickable attachment (the same way files appear when attached in the Blue UI), embed it as a `<div>` in the `html` field and set `tiptap: true`. Without `tiptap: true`, the attachment markup is stripped by sanitization.
+To attach an uploaded file, embed it as a `<div>` in the `html` field. Set `tiptap: true` for general file attachments. For an [image attachment](/api/graphql/files#image-attachments-in-record-comments), Blue can link the upload when `tiptap` is omitted. A linked image is eligible for the board's comment-based cover.
 
 ### Step 1 — Upload the file
 

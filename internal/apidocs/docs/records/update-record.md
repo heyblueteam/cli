@@ -5,6 +5,8 @@ icon: FileEdit
 order: 2
 ---
 
+For records in multiple databases, see [Database Records](/api/records/database-records) for explicit database scope, supported operations, and field-value formats.
+
 Use the `editRecord` mutation to change a record's built-in fields — title, description, due dates, color, cover, and tags — and use the `setRecordCustomField` mutation to write a value to one custom field on a record. Records are `Record` objects in the API and custom fields are `CustomField` objects.
 
 `editRecord` returns the updated `Record`. `setRecordCustomField` returns `Boolean!` — it does not return the field value, so read it back with [List Records](/api/records/list-records) when you need to confirm the result.
@@ -44,6 +46,7 @@ mutation UpdateRecord {
 | Parameter     | Type                      | Required | Description                                                                                                                                               |
 | ------------- | ------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `todoId`      | `String!`                 | Yes      | ID of the record to update.                                                                                                                               |
+| `databaseId` | `ID` | No | Select the database home. Required when native database homes are ambiguous. |
 | `title`       | `String`                  | No       | New record title. Rejected if the workspace has a name formula enabled (see [Errors](#errors)).                                                           |
 | `html`        | `String`                  | No       | New description as sanitized HTML. The matching `text` is derived automatically — you do not need to send both.                                           |
 | `text`        | `String`                  | No       | New description as plain text.                                                                                                                            |
@@ -212,6 +215,7 @@ mutation SetCustomFieldValue {
 | Parameter                     | Type              | Required | Description                                                                                                                    |
 | ----------------------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `todoId`                      | `String!`         | Yes      | The record to write to.                                                                                                        |
+| `databaseId` | `ID` | No | Select the database home. Required when native database homes are ambiguous. |
 | `customFieldId`               | `String!`         | Yes      | The custom field to set.                                                                                                       |
 | `text`                        | `String`          | No       | Text value (`TEXT_SINGLE`, `TEXT_MULTI`, `URL`, `EMAIL`, `PHONE`).                                                             |
 | `number`                      | `Float`           | No       | Numeric value (`NUMBER`, `PERCENT`, `RATING`, `CURRENCY`).                                                                     |

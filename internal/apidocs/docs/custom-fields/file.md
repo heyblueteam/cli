@@ -5,6 +5,8 @@ icon: Paperclip
 order: 22
 ---
 
+For records in multiple databases, see [Database Records](/api/records/database-records) for explicit database scope, supported operations, and field-value formats.
+
 A file custom field attaches one or more uploaded files to a record. This is the `FILE` value of the `CustomFieldType` enum. Records are `Record` objects and workspaces are `Workspace` objects in the API.
 
 Unlike most field types, file values are not written with `setRecordCustomField`. The flow is three steps: upload the file with `uploadFile` to get a file `uid`, attach that file to the record's field with `createRecordCustomFieldFile`, then read the attached files back from the field's `files` list.
@@ -106,6 +108,7 @@ mutation AttachFile {
 | Parameter       | Type      | Required | Description                                   |
 | --------------- | --------- | -------- | --------------------------------------------- |
 | `todoId`        | `String!` | Yes      | ID of the record.                             |
+| `databaseId` | `ID` | No | Select the database home. Required when native database homes are ambiguous. |
 | `customFieldId` | `String!` | Yes      | ID of the file custom field.                  |
 | `fileUid`       | `String!` | Yes      | `uid` of the uploaded file from `uploadFile`. |
 
@@ -207,7 +210,7 @@ mutation DetachFile {
 }
 ```
 
-`DeleteRecordCustomFieldFileInput` has the same shape as the attach input: `todoId`, `customFieldId`, and `fileUid` (all `String!`).
+`DeleteRecordCustomFieldFileInput` has the same shape as the attach input: `todoId`, `customFieldId`, and `fileUid` (all `String!`), plus optional `databaseId: ID`.
 
 ```json
 { "data": { "deleteRecordCustomFieldFile": true } }

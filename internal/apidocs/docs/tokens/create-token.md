@@ -50,7 +50,6 @@ This mutation requires an authenticated user session (Firebase/JWT login), so it
 | ----------- | ---------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`      | `String!`  | Yes      | A label for the token, shown in your token list. Max **50 characters**. Trimmed, HTML-escaped, and stripped of links and tags on save.                                                                                                 |
 | `expiredAt` | `DateTime` | No       | Optional expiry timestamp (ISO 8601). After this moment the token stops authenticating — auth rejects it and the request is treated as unauthenticated. Omit for a token that never expires.                                           |
-| `scopes`    | `String`   | No       | **Reserved — not yet enforced.** The value is validated but is not stored or checked anywhere; it grants no scope-limiting today. Every token currently has the full access of its owning user. Do not rely on it to restrict a token. |
 
 ## Response
 
@@ -80,7 +79,6 @@ The mutation returns the created `PersonalAccessToken`. The `secret` field is po
 | `uid`        | `String!`   | The unprefixed **Token ID**. Send this as the `blue-token-id` header.                                                                                               |
 | `name`       | `String!`   | The sanitized label you supplied.                                                                                                                                     |
 | `secret`     | `String`    | The `pat_`-prefixed plaintext **Secret**. Send this as the `blue-token-secret` header. **Non-null only on this create response** — every other read returns `null`. |
-| `scopes`     | `String`    | Always `null` in practice (the input value is not persisted). Reserved.                                                                                               |
 | `expiredAt`  | `DateTime`  | The expiry you set, or `null` if the token never expires.                                                                                                             |
 | `lastUsedAt` | `DateTime`  | Last-used timestamp for auditing. `null` on a freshly created token.                                                                                                  |
 | `createdAt`  | `DateTime!` | When the token was created.                                                                                                                                           |
@@ -116,7 +114,7 @@ The `pat_` prefix belongs to the **Secret**, not the Token ID. See [Making Reque
 
 Creating a token requires an **authenticated user session** — the Firebase/JWT login the app uses, not token auth. The resolver rejects the request with `FORBIDDEN` if it detects PAT headers (`blue-token-id`), so **you cannot mint a new token using an existing token**. Generate tokens from a logged-in session. The same guard applies to [revoking a token](/api/tokens/delete-token).
 
-Tokens are always owned by the calling user. A token grants that user's full access; there is no scope narrowing today (see the `scopes` note above).
+Tokens are always owned by the calling user. A token grants that user's full access.
 
 ## Related
 

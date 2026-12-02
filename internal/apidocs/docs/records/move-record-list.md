@@ -46,7 +46,7 @@ A single-select value replaces the record's value. A multi-select value is added
 
 ## Values the destination does not have
 
-When the record moves into another database, values in fields that the destination does not have are carried over. The title, description, due date, assignees, and tags go into the destination's fields of the same kind. Other values go into a destination field with the same name and type. If there is none, the field is added to the destination, and missing select options are added. Lists are not carried. The values also stay in the source fields.
+When the record moves into another database, values in fields that the destination does not have are carried over. The title, description, due date, assignees, and tags go into the destination's fields of the same kind. Other values go into a destination field with the same name and type, and missing select options are added to that field. A move never adds a field to the destination: a value with no matching field stays on the record but is hidden in the destination, and it shows again if the record moves back or the field is added. Lists are not carried. The values also stay in the source fields.
 
 ## Parameters
 

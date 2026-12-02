@@ -1,5 +1,5 @@
 {
-  "source": "../app/src/content/api",
+  "source": "/Users/manny/blue/app/src/content/api",
   "sections": [
     {
       "slug": "automations",
@@ -2003,6 +2003,7 @@
         "Serving files",
         "Attaching files to records and comments",
         "How it works",
+        "Image attachments in record comments",
         "CreateCommentInput",
         "Example",
         "Common mistakes",
@@ -2691,6 +2692,7 @@
         "Parameters",
         "Response",
         "FileSubscriptionPayload",
+        "Delivery and duplicate events",
         "File",
         "FilePreviousValues",
         "FileStatus",
@@ -2936,6 +2938,27 @@
         "Authorization and the creation form",
         "Errors",
         "Related"
+      ]
+    },
+    {
+      "slug": "records/database-records",
+      "title": "Database Records",
+      "description": "Read and write records in any database, including field values, files, colors, deletion, and restoration.",
+      "section": "records",
+      "sectionTitle": "Records",
+      "path": "records/database-records.md",
+      "url": "https://blue.app/api/records/database-records",
+      "order": 1,
+      "headings": [
+        "Find databases, records, and fields",
+        "Read one record",
+        "Write field values",
+        "Attach a file without replacing other attachments",
+        "Create, edit, and copy",
+        "Delete and restore",
+        "Move a database to another workspace",
+        "Bulk edits",
+        "TABLE fields"
       ]
     },
     {
@@ -3641,6 +3664,7 @@
       "order": 4,
       "headings": [
         "Limits by tier",
+        "Legacy tiers",
         "Plan overlays",
         "Default fallback",
         "How it works",
@@ -3844,7 +3868,7 @@
     {
       "slug": "tokens/query-tokens",
       "title": "List Tokens",
-      "description": "Page through your own personal access tokens to audit names, scopes, expiry, and last-used dates.",
+      "description": "Page through your own personal access tokens to audit names, expiry, and last-used dates.",
       "section": "tokens",
       "sectionTitle": "Personal Access Tokens",
       "path": "tokens/query-tokens.md",
@@ -3856,7 +3880,6 @@
         "Response",
         "PersonalAccessToken",
         "PageInfo",
-        "Scopes",
         "Permissions",
         "Related"
       ]

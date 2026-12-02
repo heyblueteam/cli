@@ -5,6 +5,8 @@ icon: Copy
 order: 5
 ---
 
+For records in multiple databases, see [Database Records](/api/records/database-records) for explicit database scope, supported operations, and field-value formats.
+
 Use the `copyRecord` mutation to duplicate an existing record into a target list, choosing exactly which elements (description, due date, checklists, assignees, tags, custom fields, comments) carry over to the copy. Records are `Record` objects in the API; lists are `RecordList` objects.
 
 The copy is created in the destination list — which can belong to the same workspace or a different one — and is placed at the bottom of that list. Subtasks (todo actions) are always copied. The mutation returns `Boolean!`; on failure it throws an error rather than returning `false`.
@@ -40,6 +42,7 @@ blue-workspace-id: project_123
 | Parameter        | Type                   | Required | Description                                                                                                                                             |
 | ---------------- | ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `todoId`         | `String!`              | Yes      | ID of the record to copy.                                                                                                                               |
+| `sourceDatabaseId` | `ID` | No | Select the source database home without changing the destination list. |
 | `todoListId`     | `String!`              | Yes      | ID of the list to create the copy in. May be in the same workspace or a different one.                                                                  |
 | `options`        | `[CopyRecordOption!]!` | Yes      | Which elements to copy from the source record. Pass an empty list `[]` to copy only the record's title and subtasks.                                    |
 | `title`          | `String`               | No       | Title for the copy. Defaults to the source record's title when omitted.                                                                                 |

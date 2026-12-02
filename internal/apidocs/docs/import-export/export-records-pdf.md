@@ -176,7 +176,7 @@ The worker uploads the finished PDF and publishes a `COMPLETE` progress event ca
 
 ## Track export progress
 
-Subscribe to `subscribeToImportExportProgress` to receive real-time progress for the current user's imports and exports. The subscription filters server-side by `userId`, so pass the ID of the user who started the export.
+Subscribe to `subscribeToImportExportProgress` to receive real-time progress for the current user's imports and exports. The subscription delivers only to the authenticated user who started the job; the `userId` argument is required by the schema but is not used for filtering.
 
 ```graphql
 subscription TrackPdfExportProgress {
