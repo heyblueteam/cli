@@ -114,10 +114,18 @@ func runInit(cmd *cobra.Command, args []string) error {
 
 	// Write config file
 	configPath := common.ConfigPath()
-	content := fmt.Sprintf("API_URL=%s\nAUTH_TOKEN=%s\nCLIENT_ID=%s\nCOMPANY_ID=%s\n",
-		apiUrl, authToken, clientID, companyID)
+	// Merge into the existing file so OAUTH_*, COMPANIES and
+	// DEFAULT_WORKSPACE_ID survive a re-run.
+	values, err := common.ReadConfigFile()
+	if err != nil {
+		values = map[string]string{}
+	}
+	values["API_URL"] = apiUrl
+	values["AUTH_TOKEN"] = authToken
+	values["CLIENT_ID"] = clientID
+	values["COMPANY_ID"] = companyID
 
-	if err := os.WriteFile(configPath, []byte(content), 0600); err != nil {
+	if err := common.WriteConfigFile(values); err != nil {
 		return fmt.Errorf("failed to write config file: %w", err)
 	}
 

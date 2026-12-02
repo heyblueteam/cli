@@ -61,15 +61,7 @@ func runWhoami(cmd *cobra.Command, args []string) error {
 	}
 	client := common.NewClient(config)
 
-	query := `query Whoami($companyId: String) {
-		currentUser {
-			id uid username email fullName locale timezone createdAt
-		}
-		company(id: $companyId) {
-			id uid name slug accessLevel plan tier createdAt
-		}
-	}`
-	variables := map[string]interface{}{"companyId": config.CompanyID}
+	query, variables := buildQuery(config.CompanyID)
 
 	var response struct {
 		CurrentUser whoamiUser    `json:"currentUser"`
@@ -103,6 +95,26 @@ func runWhoami(cmd *cobra.Command, args []string) error {
 	}
 }
 
+// buildQuery omits the company selection when none is configured (OAuth
+// logins may have no company); the API rejects company(id: "").
+func buildQuery(companyID string) (string, map[string]interface{}) {
+	if companyID == "" {
+		return `query Whoami {
+		currentUser {
+			id uid username email fullName locale timezone createdAt
+		}
+	}`, nil
+	}
+	return `query Whoami($companyId: String) {
+		currentUser {
+			id uid username email fullName locale timezone createdAt
+		}
+		company(id: $companyId) {
+			id uid name slug accessLevel plan tier createdAt
+		}
+	}`, map[string]interface{}{"companyId": companyID}
+}
+
 func printText(result whoamiResult) {
 	fmt.Println("User")
 	fmt.Printf("  Name:     %s\n", result.User.FullName)
@@ -114,15 +126,19 @@ func printText(result whoamiResult) {
 	}
 
 	fmt.Println("\nCompany")
-	fmt.Printf("  Name:        %s\n", result.Company.Name)
-	fmt.Printf("  Slug:        %s\n", result.Company.Slug)
-	fmt.Printf("  ID:          %s\n", result.Company.ID)
-	fmt.Printf("  Access:      %s\n", result.Company.AccessLevel)
-	if result.Company.Plan != "" {
-		fmt.Printf("  Plan:        %s\n", result.Company.Plan)
-	}
-	if result.Company.Tier != "" {
-		fmt.Printf("  Tier:        %s\n", result.Company.Tier)
+	if result.Company.ID == "" {
+		fmt.Println("  (none selected; use --company <slug> or 'blue company use <slug>')")
+	} else {
+		fmt.Printf("  Name:        %s\n", result.Company.Name)
+		fmt.Printf("  Slug:        %s\n", result.Company.Slug)
+		fmt.Printf("  ID:          %s\n", result.Company.ID)
+		fmt.Printf("  Access:      %s\n", result.Company.AccessLevel)
+		if result.Company.Plan != "" {
+			fmt.Printf("  Plan:        %s\n", result.Company.Plan)
+		}
+		if result.Company.Tier != "" {
+			fmt.Printf("  Tier:        %s\n", result.Company.Tier)
+		}
 	}
 
 	fmt.Println("\nConfig")

@@ -46,9 +46,18 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 		return finish(failures)
 	}
 	printOK("API URL", config.APIUrl)
-	printPresence("Client ID", config.ClientID, &failures)
-	printPresence("Auth token", config.AuthToken, &failures)
-	printPresence("Company", config.CompanyID, &failures)
+	if config.OAuthAccessToken != "" {
+		printOK("OAuth session", redact(config.OAuthAccessToken))
+	}
+	if config.ClientID != "" || config.AuthToken != "" || config.OAuthAccessToken == "" {
+		printPresence("Client ID", config.ClientID, &failures)
+		printPresence("Auth token", config.AuthToken, &failures)
+	}
+	if config.CompanyID != "" || config.OAuthAccessToken == "" {
+		printPresence("Company", config.CompanyID, &failures)
+	} else {
+		printOK("Company", "none selected (use --company or 'blue company use')")
+	}
 	if config.DefaultWorkspace != "" {
 		printOK("Default workspace", config.DefaultWorkspace)
 	}
@@ -62,11 +71,13 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 		printOK("API connectivity", "authenticated GraphQL request succeeded")
 	}
 
-	if companyID, err := client.ResolveCompanyID(); err != nil {
-		failures++
-		printFail("Company access", err.Error())
-	} else {
-		printOK("Company access", fmt.Sprintf("resolved %s", companyID))
+	if config.CompanyID != "" {
+		if companyID, err := client.ResolveCompanyID(); err != nil {
+			failures++
+			printFail("Company access", err.Error())
+		} else {
+			printOK("Company access", fmt.Sprintf("resolved %s", companyID))
+		}
 	}
 
 	workspaceToCheck := doctorWorkspace
