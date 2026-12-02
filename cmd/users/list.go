@@ -224,15 +224,13 @@ func getProjectUsers(client *common.Client, projectID string, first int, search 
 		} `json:"projectUserList"`
 	}
 
-	if err := client.ExecuteQueryWithResult(query, variables, &response); err == nil {
-		return response.ProjectUserList.Users, response.ProjectUserList.TotalCount, nil
+	if err := client.ExecuteQueryWithResult(query, variables, &response); err != nil {
+		return nil, 0, fmt.Errorf("failed to fetch workspace users: %w", err)
 	}
-
-	// Fallback: Try userList with project filter
-	return getUsersWithProjectFilter(client, projectID, first, search)
+	return response.ProjectUserList.Users, response.ProjectUserList.TotalCount, nil
 }
 
-// getCompanyUsers fetches users from a company using companyUserList or userList
+// getCompanyUsers fetches users from a company using companyUserList
 func getCompanyUsers(client *common.Client, companyID string, first int, search string) ([]common.User, int, error) {
 	query := `
 		query CompanyUserList($companyId: String!, $notInProjectId: String, $search: String, $first: Int, $after: String, $orderBy: UserOrderByInput, $skip: Int) {
@@ -302,103 +300,22 @@ func getCompanyUsers(client *common.Client, companyID string, first int, search 
 		} `json:"companyUserList"`
 	}
 
-	if err := client.ExecuteQueryWithResult(query, variables, &companyResponse); err == nil {
-		var users []common.User
-		for _, user := range companyResponse.CompanyUserList.Users {
-			users = append(users, common.User{
-				ID:        user.ID,
-				UID:       "",
-				FirstName: user.FirstName,
-				LastName:  user.LastName,
-				FullName:  user.FullName,
-				Email:     user.Email,
-			})
-		}
-		return users, companyResponse.CompanyUserList.TotalCount, nil
+	if err := client.ExecuteQueryWithResult(query, variables, &companyResponse); err != nil {
+		return nil, 0, fmt.Errorf("failed to fetch company users: %w", err)
 	}
 
-	// Fallback: Try userList with company filter
-	return getUsersWithCompanyFilter(client, companyID, first, search)
-}
-
-// getUsersWithProjectFilter tries userList with project filter
-func getUsersWithProjectFilter(client *common.Client, projectID string, first int, search string) ([]common.User, int, error) {
-	query := fmt.Sprintf(`
-		query UserList {
-			userList(
-				filter: {
-					projectIds: ["%s"]
-				}
-				first: %d
-				orderBy: firstName_ASC
-			) {
-				items {
-					id
-					uid
-					firstName
-					lastName
-					fullName
-					email
-				}
-				totalCount
-			}
-		}
-	`, projectID, first)
-
-	variables := map[string]interface{}{}
-
-	var response struct {
-		UserList struct {
-			Items      []common.User `json:"items"`
-			TotalCount int           `json:"totalCount"`
-		} `json:"userList"`
+	var users []common.User
+	for _, user := range companyResponse.CompanyUserList.Users {
+		users = append(users, common.User{
+			ID:        user.ID,
+			UID:       "",
+			FirstName: user.FirstName,
+			LastName:  user.LastName,
+			FullName:  user.FullName,
+			Email:     user.Email,
+		})
 	}
-
-	if err := client.ExecuteQueryWithResult(query, variables, &response); err != nil {
-		return nil, 0, fmt.Errorf("failed to fetch project users: %v", err)
-	}
-
-	return response.UserList.Items, response.UserList.TotalCount, nil
-}
-
-// getUsersWithCompanyFilter tries userList with company filter
-func getUsersWithCompanyFilter(client *common.Client, companyID string, first int, search string) ([]common.User, int, error) {
-	query := fmt.Sprintf(`
-		query UserList {
-			userList(
-				filter: {
-					companyIds: ["%s"]
-				}
-				first: %d
-				orderBy: firstName_ASC
-			) {
-				items {
-					id
-					uid
-					firstName
-					lastName
-					fullName
-					email
-				}
-				totalCount
-			}
-		}
-	`, companyID, first)
-
-	variables := map[string]interface{}{}
-
-	var response struct {
-		UserList struct {
-			Items      []common.User `json:"items"`
-			TotalCount int           `json:"totalCount"`
-		} `json:"userList"`
-	}
-
-	if err := client.ExecuteQueryWithResult(query, variables, &response); err != nil {
-		return nil, 0, fmt.Errorf("failed to fetch company users: %v", err)
-	}
-
-	return response.UserList.Items, response.UserList.TotalCount, nil
+	return users, companyResponse.CompanyUserList.TotalCount, nil
 }
 
 // getCompanyInfo tries to fetch company information for better display
