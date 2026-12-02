@@ -160,7 +160,7 @@ func buildCommonChartInput(o *chartInputOptions) (map[string]interface{}, error)
 		if err != nil {
 			return nil, err
 		}
-		dimension, err := dimensionInput(client, strings.ToUpper(o.groupBy), o.groupField, o.interval)
+		dimension, err := dimensionInput(client, projectIDs, strings.ToUpper(o.groupBy), o.groupField, o.interval)
 		if err != nil {
 			return nil, err
 		}
@@ -171,7 +171,7 @@ func buildCommonChartInput(o *chartInputOptions) (map[string]interface{}, error)
 				return nil, fmt.Errorf("--field is required for %s", fn)
 			}
 		} else {
-			field, err := resolveCustomField(client, o.field)
+			field, err := resolveCustomField(client, projectIDs, o.field)
 			if err != nil {
 				return nil, err
 			}
@@ -193,7 +193,7 @@ func buildCommonChartInput(o *chartInputOptions) (map[string]interface{}, error)
 			if !allowedBreakouts[breakoutType] {
 				return nil, fmt.Errorf("invalid breakout dimension %q", o.breakout)
 			}
-			breakout, err := dimensionInput(client, breakoutType, o.breakoutField, "")
+			breakout, err := dimensionInput(client, projectIDs, breakoutType, o.breakoutField, "")
 			if err != nil {
 				return nil, err
 			}
@@ -306,7 +306,7 @@ func isGroupedDisplay(value string) bool {
 
 type chartFieldMetadata struct{ Name, Type, ReferenceProjectID string }
 
-func dimensionInput(client *common.Client, kind, fieldID, interval string) (map[string]interface{}, error) {
+func dimensionInput(client *common.Client, projectIDs []string, kind, fieldID, interval string) (map[string]interface{}, error) {
 	allowed := map[string]bool{"PROJECT": true, "ASSIGNEE": true, "TAG": true, "CUSTOM_FIELD": true, "TODO": true, "TODO_LIST": true, "TODO_STATUS": true, "TODO_DUE_DATE": true, "TODO_CREATED_AT": true, "TODO_UPDATED_AT": true, "TODO_COMPLETED_AT": true}
 	if !allowed[kind] {
 		return nil, fmt.Errorf("invalid chart dimension %q", kind)
@@ -319,7 +319,7 @@ func dimensionInput(client *common.Client, kind, fieldID, interval string) (map[
 		if fieldID == "" {
 			return nil, fmt.Errorf("a custom field ID is required for CUSTOM_FIELD")
 		}
-		field, err := resolveCustomField(client, fieldID)
+		field, err := resolveCustomField(client, projectIDs, fieldID)
 		if err != nil {
 			return nil, err
 		}
@@ -328,27 +328,52 @@ func dimensionInput(client *common.Client, kind, fieldID, interval string) (map[
 	return result, nil
 }
 
-func resolveCustomField(client *common.Client, id string) (chartFieldMetadata, error) {
-	query := `query ChartCustomField($id: String!) { customField(id: $id) { name type referenceProject { id } } }`
-	var response struct {
-		CustomField struct {
-			Name, Type       string
-			ReferenceProject *struct {
-				ID string `json:"id"`
-			} `json:"referenceProject"`
-		} `json:"customField"`
+// resolveCustomField finds a custom field by ID within the given workspaces.
+// The API has no Query.customField(id), so list each workspace's fields.
+func resolveCustomField(client *common.Client, projectIDs []string, id string) (chartFieldMetadata, error) {
+	const pageSize = 500
+	query := `query ChartCustomFields($filter: CustomFieldFilterInput, $skip: Int!, $take: Int!) {
+		customFields(filter: $filter, skip: $skip, take: $take) {
+			items { id name type referenceProject { id } }
+			pageInfo { hasNextPage }
+		}
+	}`
+	for _, projectID := range projectIDs {
+		for skip := 0; ; skip += pageSize {
+			var response struct {
+				CustomFields struct {
+					Items []struct {
+						ID               string `json:"id"`
+						Name, Type       string
+						ReferenceProject *struct {
+							ID string `json:"id"`
+						} `json:"referenceProject"`
+					} `json:"items"`
+					PageInfo struct {
+						HasNextPage bool `json:"hasNextPage"`
+					} `json:"pageInfo"`
+				} `json:"customFields"`
+			}
+			variables := map[string]interface{}{"filter": map[string]interface{}{"projectId": projectID}, "skip": skip, "take": pageSize}
+			if err := client.ExecuteQueryWithResult(query, variables, &response); err != nil {
+				return chartFieldMetadata{}, fmt.Errorf("failed to resolve custom field %q: %w", id, err)
+			}
+			for _, item := range response.CustomFields.Items {
+				if item.ID != id {
+					continue
+				}
+				field := chartFieldMetadata{Name: item.Name, Type: item.Type}
+				if item.ReferenceProject != nil {
+					field.ReferenceProjectID = item.ReferenceProject.ID
+				}
+				return field, nil
+			}
+			if !response.CustomFields.PageInfo.HasNextPage {
+				break
+			}
+		}
 	}
-	if err := client.ExecuteQueryWithResult(query, map[string]interface{}{"id": id}, &response); err != nil {
-		return chartFieldMetadata{}, fmt.Errorf("failed to resolve custom field %q: %w", id, err)
-	}
-	field := chartFieldMetadata{Name: response.CustomField.Name, Type: response.CustomField.Type}
-	if response.CustomField.ReferenceProject != nil {
-		field.ReferenceProjectID = response.CustomField.ReferenceProject.ID
-	}
-	if field.Name == "" {
-		return field, fmt.Errorf("custom field %q was not found", id)
-	}
-	return field, nil
+	return chartFieldMetadata{}, fmt.Errorf("custom field %q was not found in the selected workspaces", id)
 }
 
 func applyFieldMetadata(target map[string]interface{}, field chartFieldMetadata) {

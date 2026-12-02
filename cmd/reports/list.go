@@ -39,6 +39,10 @@ func runList(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	companyID, err := client.ResolveCompanyID()
+	if err != nil {
+		return err
+	}
 	query := fmt.Sprintf(`
 		query ListReports($filter: ReportFilter!, $skip: Int, $take: Int) {
 			reports(filter: $filter, skip: $skip, take: $take) {
@@ -50,7 +54,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		}
 	`, reportFields)
 	variables := map[string]interface{}{
-		"filter": map[string]interface{}{"companyId": client.GetCompanyID()},
+		"filter": map[string]interface{}{"companyId": companyID},
 		"skip":   (listPage - 1) * listSize,
 		"take":   listSize,
 	}
