@@ -3,7 +3,6 @@ package automations
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	"github.com/heyblueteam/cli/common"
 
@@ -236,113 +235,6 @@ func init() {
 	updateCmd.Flags().StringVar(&updateAction3HttpParams, "action3-http-params", "", "Third action HTTP parameters")
 	updateCmd.Flags().StringVar(&updateAction3HttpAuthType, "action3-http-auth-type", "", "Third action auth type")
 	updateCmd.Flags().StringVar(&updateAction3HttpAuthValue, "action3-http-auth-value", "", "Third action auth value")
-}
-
-func buildUpdateAction(actionType, color, todoList, tags, assignees string, dueIn int, emailFrom, emailTo, emailSubject, emailContent, httpURL, httpMethod, httpContentType, httpBody, httpHeaders, httpParams, httpAuthType, httpAuthValue string) CreateAutomationActionInput {
-	action := CreateAutomationActionInput{
-		TodoListID: todoList,
-	}
-
-	if actionType != "" {
-		action.Type = actionType
-	}
-	if color != "" {
-		action.Color = &color
-	}
-	if tags != "" {
-		action.TagIDs = strings.Split(tags, ",")
-	}
-	if assignees != "" {
-		action.AssigneeIDs = strings.Split(assignees, ",")
-	}
-	if dueIn != -1 {
-		action.DuedIn = &dueIn
-	}
-
-	// Handle SEND_EMAIL
-	if actionType == "SEND_EMAIL" && emailTo != "" {
-		emailMetadata := &AutomationEmailInput{
-			From:        emailFrom,
-			To:          strings.Split(emailTo, ","),
-			Subject:     emailSubject,
-			Content:     emailContent,
-			Cc:          []string{},
-			Bcc:         []string{},
-			ReplyTo:     []string{},
-			Attachments: []AutomationEmailAttachmentInput{},
-		}
-		action.Metadata = &AutomationActionMetadataInput{
-			Email: emailMetadata,
-		}
-	}
-
-	// Handle MAKE_HTTP_REQUEST
-	if actionType == "MAKE_HTTP_REQUEST" && httpURL != "" {
-		httpOption := &HttpOptionInput{
-			URL:         httpURL,
-			Method:      httpMethod,
-			ContentType: httpContentType,
-			Body:        httpBody,
-		}
-
-		if httpHeaders != "" {
-			pairs := strings.Split(httpHeaders, ",")
-			for _, pair := range pairs {
-				parts := strings.SplitN(pair, ":", 2)
-				if len(parts) == 2 {
-					httpOption.Headers = append(httpOption.Headers, HttpHeaderInput{
-						Key:   strings.TrimSpace(parts[0]),
-						Value: strings.TrimSpace(parts[1]),
-					})
-				}
-			}
-		}
-
-		if httpParams != "" {
-			pairs := strings.Split(httpParams, ",")
-			for _, pair := range pairs {
-				parts := strings.SplitN(pair, ":", 2)
-				if len(parts) == 2 {
-					httpOption.Parameters = append(httpOption.Parameters, HttpParameterInput{
-						Key:   strings.TrimSpace(parts[0]),
-						Value: strings.TrimSpace(parts[1]),
-					})
-				}
-			}
-		}
-
-		if httpAuthType != "" {
-			httpOption.AuthorizationType = httpAuthType
-			switch httpAuthType {
-			case "BEARER_TOKEN":
-				if httpAuthValue != "" {
-					httpOption.AuthorizationBearerToken = httpAuthValue
-				}
-			case "API_KEY":
-				if httpAuthValue != "" {
-					httpOption.AuthorizationApiKey = &HttpApiKeyInput{
-						Key:    "Authorization",
-						Value:  httpAuthValue,
-						PassBy: "HEADER",
-					}
-				}
-			case "BASIC_AUTH":
-				if httpAuthValue != "" {
-					parts := strings.SplitN(httpAuthValue, ":", 2)
-					if len(parts) == 2 {
-						httpOption.AuthorizationBasicAuth = &HttpBasicAuthInput{
-							Username: parts[0],
-							Password: parts[1],
-						}
-					}
-				}
-			}
-		}
-
-		action.HttpOption = httpOption
-	}
-
-	return action
 }
 
 func executeUpdateAutomation(client *common.Client, input EditAutomationInput) (*CreatedAutomation, error) {
@@ -605,169 +497,84 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	// Build trigger if any trigger options provided
-	triggerProvided := updateTriggerType != "" || updateTriggerTodoList != "" || updateTriggerTags != "" ||
-		updateTriggerAssignees != "" || updateTriggerColor != "" || updateTriggerIncompleteOnly != ""
+	trigFlags := triggerFlags{
+		Type: updateTriggerType, TodoList: updateTriggerTodoList, Tags: updateTriggerTags,
+		Assignees: updateTriggerAssignees, Color: updateTriggerColor, IncompleteOnly: updateTriggerIncompleteOnly,
+	}
+	pick := func(numbered, unnumbered string) string {
+		if numbered != "" {
+			return numbered
+		}
+		return unnumbered
+	}
+	pickInt := func(numbered, unnumbered int) int {
+		if numbered != -1 {
+			return numbered
+		}
+		return unnumbered
+	}
+	// Action 1 takes the unnumbered flags as a per-field fallback.
+	flags := [3]actionFlags{
+		{
+			Type: pick(updateAction1Type, updateActionType), Color: pick(updateAction1Color, updateActionColor),
+			TodoList: pick(updateAction1TodoList, updateActionTodoList), Tags: pick(updateAction1Tags, updateActionTags),
+			Assignees: pick(updateAction1Assignees, updateActionAssignees), DueIn: pickInt(updateAction1DueIn, updateActionDueIn),
+			EmailFrom: pick(updateAction1EmailFrom, updateEmailFrom), EmailTo: pick(updateAction1EmailTo, updateEmailTo),
+			EmailSubject: pick(updateAction1EmailSubject, updateEmailSubject), EmailContent: pick(updateAction1EmailContent, updateEmailContent),
+			HttpURL: pick(updateAction1HttpURL, updateHttpURL), HttpMethod: pick(updateAction1HttpMethod, updateHttpMethod),
+			HttpContentType: pick(updateAction1HttpContentType, updateHttpContentType), HttpBody: pick(updateAction1HttpBody, updateHttpBody),
+			HttpHeaders: pick(updateAction1HttpHeaders, updateHttpHeaders), HttpParams: pick(updateAction1HttpParams, updateHttpParams),
+			HttpAuthType: pick(updateAction1HttpAuthType, updateHttpAuthType), HttpAuthValue: pick(updateAction1HttpAuthValue, updateHttpAuthValue),
+		},
+		{
+			Type: updateAction2Type, Color: updateAction2Color, TodoList: updateAction2TodoList, Tags: updateAction2Tags,
+			Assignees: updateAction2Assignees, DueIn: updateAction2DueIn,
+			EmailFrom: updateAction2EmailFrom, EmailTo: updateAction2EmailTo, EmailSubject: updateAction2EmailSubject, EmailContent: updateAction2EmailContent,
+			HttpURL: updateAction2HttpURL, HttpMethod: updateAction2HttpMethod, HttpContentType: updateAction2HttpContentType, HttpBody: updateAction2HttpBody,
+			HttpHeaders: updateAction2HttpHeaders, HttpParams: updateAction2HttpParams, HttpAuthType: updateAction2HttpAuthType, HttpAuthValue: updateAction2HttpAuthValue,
+		},
+		{
+			Type: updateAction3Type, Color: updateAction3Color, TodoList: updateAction3TodoList, Tags: updateAction3Tags,
+			Assignees: updateAction3Assignees, DueIn: updateAction3DueIn,
+			EmailFrom: updateAction3EmailFrom, EmailTo: updateAction3EmailTo, EmailSubject: updateAction3EmailSubject, EmailContent: updateAction3EmailContent,
+			HttpURL: updateAction3HttpURL, HttpMethod: updateAction3HttpMethod, HttpContentType: updateAction3HttpContentType, HttpBody: updateAction3HttpBody,
+			HttpHeaders: updateAction3HttpHeaders, HttpParams: updateAction3HttpParams, HttpAuthType: updateAction3HttpAuthType, HttpAuthValue: updateAction3HttpAuthValue,
+		},
+	}
 
-	if triggerProvided {
-		trigger := &CreateAutomationTriggerInput{
-			TodoListID: updateTriggerTodoList,
-			Metadata:   nil,
+	anyAction := flags[0].provided() || flags[1].provided() || flags[2].provided()
+	if trigFlags.provided() || anyAction {
+		// Edits replace the trigger/actions wholesale, so merge flags over the stored values.
+		existing, err := fetchExistingAutomation(client, updateAutomationID)
+		if err != nil {
+			return err
 		}
-
-		if updateTriggerType != "" {
-			trigger.Type = updateTriggerType
-		}
-		if updateTriggerColor != "" {
-			trigger.Color = &updateTriggerColor
-		}
-		if updateTriggerIncompleteOnly != "" {
-			if updateTriggerIncompleteOnly == "true" {
-				incompleteOnly := true
-				trigger.Metadata = &AutomationTriggerMetadataInput{
-					IncompleteOnly: &incompleteOnly,
-				}
-			} else if updateTriggerIncompleteOnly == "false" {
-				incompleteOnly := false
-				trigger.Metadata = &AutomationTriggerMetadataInput{
-					IncompleteOnly: &incompleteOnly,
-				}
-			} else {
-				return fmt.Errorf("--trigger-incomplete-only must be 'true' or 'false', got: %s", updateTriggerIncompleteOnly)
+		if trigFlags.provided() {
+			trigger, err := mergeTrigger(trigFlags, existing)
+			if err != nil {
+				return err
 			}
+			input.Trigger = trigger
 		}
-		if updateTriggerTags != "" {
-			trigger.TagIDs = strings.Split(updateTriggerTags, ",")
+		var actions []CreateAutomationActionInput
+		for i, f := range flags {
+			if !f.provided() {
+				continue
+			}
+			var ex *existingAction
+			if i < len(existing.Actions) {
+				ex = &existing.Actions[i]
+			}
+			action, err := mergeAction(i+1, f, ex)
+			if err != nil {
+				return err
+			}
+			actions = append(actions, action)
 		}
-		if updateTriggerAssignees != "" {
-			trigger.AssigneeIDs = strings.Split(updateTriggerAssignees, ",")
+		if len(actions) > 0 {
+			input.Actions = actions
+			fmt.Printf("WARNING: Action update will REPLACE all actions. If this automation has multiple actions, specify ALL of them to avoid data loss.\n\n")
 		}
-
-		input.Trigger = trigger
-	}
-
-	// Build actions
-	var actions []CreateAutomationActionInput
-
-	// Resolve action1 from numbered + unnumbered fallback
-	act1Type := updateAction1Type
-	act1Color := updateAction1Color
-	act1TodoList := updateAction1TodoList
-	act1Tags := updateAction1Tags
-	act1Assignees := updateAction1Assignees
-	act1DueIn := updateAction1DueIn
-	act1EmailFrom := updateAction1EmailFrom
-	act1EmailTo := updateAction1EmailTo
-	act1EmailSubject := updateAction1EmailSubject
-	act1EmailContent := updateAction1EmailContent
-	act1HttpURL := updateAction1HttpURL
-	act1HttpMethod := updateAction1HttpMethod
-	act1HttpContentType := updateAction1HttpContentType
-	act1HttpBody := updateAction1HttpBody
-	act1HttpHeaders := updateAction1HttpHeaders
-	act1HttpParams := updateAction1HttpParams
-	act1HttpAuthType := updateAction1HttpAuthType
-	act1HttpAuthValue := updateAction1HttpAuthValue
-
-	if act1Type == "" && updateActionType != "" {
-		act1Type = updateActionType
-	}
-	if act1Color == "" && updateActionColor != "" {
-		act1Color = updateActionColor
-	}
-	if act1TodoList == "" && updateActionTodoList != "" {
-		act1TodoList = updateActionTodoList
-	}
-	if act1Tags == "" && updateActionTags != "" {
-		act1Tags = updateActionTags
-	}
-	if act1Assignees == "" && updateActionAssignees != "" {
-		act1Assignees = updateActionAssignees
-	}
-	if act1DueIn == -1 && updateActionDueIn != -1 {
-		act1DueIn = updateActionDueIn
-	}
-	if act1EmailTo == "" && updateEmailTo != "" {
-		if updateEmailFrom != "" {
-			act1EmailFrom = updateEmailFrom
-		}
-		act1EmailTo = updateEmailTo
-		if updateEmailSubject != "" {
-			act1EmailSubject = updateEmailSubject
-		}
-		if updateEmailContent != "" {
-			act1EmailContent = updateEmailContent
-		}
-	}
-	if act1HttpURL == "" && updateHttpURL != "" {
-		act1HttpURL = updateHttpURL
-		if updateHttpMethod != "" {
-			act1HttpMethod = updateHttpMethod
-		}
-		if updateHttpContentType != "" {
-			act1HttpContentType = updateHttpContentType
-		}
-		if updateHttpBody != "" {
-			act1HttpBody = updateHttpBody
-		}
-		if updateHttpHeaders != "" {
-			act1HttpHeaders = updateHttpHeaders
-		}
-		if updateHttpParams != "" {
-			act1HttpParams = updateHttpParams
-		}
-		if updateHttpAuthType != "" {
-			act1HttpAuthType = updateHttpAuthType
-		}
-		if updateHttpAuthValue != "" {
-			act1HttpAuthValue = updateHttpAuthValue
-		}
-	}
-
-	// Check if action1 has any fields
-	action1Provided := act1Type != "" || act1Color != "" || act1TodoList != "" || act1Tags != "" ||
-		act1Assignees != "" || act1DueIn != -1 || act1EmailTo != "" || act1HttpURL != ""
-
-	if action1Provided {
-		actions = append(actions, buildUpdateAction(
-			act1Type, act1Color, act1TodoList, act1Tags, act1Assignees, act1DueIn,
-			act1EmailFrom, act1EmailTo, act1EmailSubject, act1EmailContent,
-			act1HttpURL, act1HttpMethod, act1HttpContentType, act1HttpBody,
-			act1HttpHeaders, act1HttpParams, act1HttpAuthType, act1HttpAuthValue,
-		))
-	}
-
-	// Action2
-	action2Provided := updateAction2Type != "" || updateAction2Color != "" || updateAction2TodoList != "" ||
-		updateAction2Tags != "" || updateAction2Assignees != "" || updateAction2DueIn != -1 ||
-		updateAction2EmailTo != "" || updateAction2HttpURL != ""
-
-	if action2Provided {
-		actions = append(actions, buildUpdateAction(
-			updateAction2Type, updateAction2Color, updateAction2TodoList, updateAction2Tags, updateAction2Assignees, updateAction2DueIn,
-			updateAction2EmailFrom, updateAction2EmailTo, updateAction2EmailSubject, updateAction2EmailContent,
-			updateAction2HttpURL, updateAction2HttpMethod, updateAction2HttpContentType, updateAction2HttpBody,
-			updateAction2HttpHeaders, updateAction2HttpParams, updateAction2HttpAuthType, updateAction2HttpAuthValue,
-		))
-	}
-
-	// Action3
-	action3Provided := updateAction3Type != "" || updateAction3Color != "" || updateAction3TodoList != "" ||
-		updateAction3Tags != "" || updateAction3Assignees != "" || updateAction3DueIn != -1 ||
-		updateAction3EmailTo != "" || updateAction3HttpURL != ""
-
-	if action3Provided {
-		actions = append(actions, buildUpdateAction(
-			updateAction3Type, updateAction3Color, updateAction3TodoList, updateAction3Tags, updateAction3Assignees, updateAction3DueIn,
-			updateAction3EmailFrom, updateAction3EmailTo, updateAction3EmailSubject, updateAction3EmailContent,
-			updateAction3HttpURL, updateAction3HttpMethod, updateAction3HttpContentType, updateAction3HttpBody,
-			updateAction3HttpHeaders, updateAction3HttpParams, updateAction3HttpAuthType, updateAction3HttpAuthValue,
-		))
-	}
-
-	if len(actions) > 0 {
-		input.Actions = actions
-		fmt.Printf("WARNING: Action update will REPLACE all actions. If this automation has multiple actions, specify ALL of them to avoid data loss.\n\n")
 	}
 
 	// Validate at least one field is being updated
