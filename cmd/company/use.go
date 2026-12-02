@@ -20,6 +20,13 @@ var useCmd = &cobra.Command{
 			return err
 		}
 
+		// The default workspace belongs to the previous company.
+		if previous, _ := common.GetActiveCompany(); previous != slug {
+			if err := common.ClearDefaultWorkspace(); err != nil {
+				return err
+			}
+		}
+
 		if err := common.SetActiveCompany(slug); err != nil {
 			return err
 		}

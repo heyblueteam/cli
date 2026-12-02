@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -247,24 +248,68 @@ func (c *Client) executeQuery(query string, variables map[string]interface{}) (m
 		return nil, resp.StatusCode, fmt.Errorf("error reading response: %w", err)
 	}
 
+	data, err := parseGraphQLResponse(resp.StatusCode, resp.Header.Get("Retry-After"), body)
+	return data, resp.StatusCode, err
+}
+
+// parseGraphQLResponse turns an API reply into data or a descriptive error.
+// Gateway/rate-limit replies are not GraphQL envelopes, e.g.
+// {"error":"RATE_LIMITED","message":"...","retryAfter":2}, so the HTTP status
+// and the top-level error/message must be surfaced instead of "no data".
+func parseGraphQLResponse(status int, retryAfterHeader string, body []byte) (map[string]interface{}, error) {
 	var response struct {
-		Data   map[string]interface{} `json:"data"`
-		Errors []GraphQLError         `json:"errors"`
+		Data       map[string]interface{} `json:"data"`
+		Errors     []GraphQLError         `json:"errors"`
+		Error      interface{}            `json:"error"`
+		Message    string                 `json:"message"`
+		RetryAfter interface{}            `json:"retryAfter"`
 	}
 
 	if err := json.Unmarshal(body, &response); err != nil {
-		return nil, resp.StatusCode, fmt.Errorf("error parsing response: %w", err)
+		if status >= 400 {
+			snippet := strings.TrimSpace(string(body))
+			if len(snippet) > 200 {
+				snippet = snippet[:200] + "..."
+			}
+			if snippet == "" {
+				return nil, fmt.Errorf("API returned HTTP %d", status)
+			}
+			return nil, fmt.Errorf("API returned HTTP %d: %s", status, snippet)
+		}
+		return nil, fmt.Errorf("error parsing response: %w", err)
 	}
 
 	if len(response.Errors) > 0 {
-		return nil, resp.StatusCode, fmt.Errorf("GraphQL error: %s", response.Errors[0].Message)
+		return nil, fmt.Errorf("GraphQL error: %s", response.Errors[0].Message)
 	}
 
 	if response.Data == nil {
-		return nil, resp.StatusCode, fmt.Errorf("no data in response")
+		if status >= 400 || response.Error != nil || response.Message != "" {
+			msg := response.Message
+			code, _ := response.Error.(string)
+			if msg == "" {
+				msg = code
+			}
+			if msg == "" {
+				msg = "request failed"
+			}
+			text := fmt.Sprintf("API error (HTTP %d): %s", status, msg)
+			if code != "" && code != msg {
+				text = fmt.Sprintf("API error (HTTP %d, %s): %s", status, code, msg)
+			}
+			retry := retryAfterHeader
+			if retry == "" && response.RetryAfter != nil {
+				retry = fmt.Sprint(response.RetryAfter)
+			}
+			if status == http.StatusTooManyRequests && retry != "" {
+				text += fmt.Sprintf(" Retry after %ss.", retry)
+			}
+			return nil, fmt.Errorf("%s", text)
+		}
+		return nil, fmt.Errorf("no data in response")
 	}
 
-	return response.Data, resp.StatusCode, nil
+	return response.Data, nil
 }
 
 // ExecuteQueryWithResult executes a GraphQL query and unmarshals the result

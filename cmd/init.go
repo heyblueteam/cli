@@ -114,10 +114,15 @@ func runInit(cmd *cobra.Command, args []string) error {
 
 	// Write config file
 	configPath := common.ConfigPath()
-	content := fmt.Sprintf("API_URL=%s\nAUTH_TOKEN=%s\nCLIENT_ID=%s\nCOMPANY_ID=%s\n",
-		apiUrl, authToken, clientID, companyID)
+	// Merge into the existing file so OAUTH_*, COMPANIES and
+	// DEFAULT_WORKSPACE_ID survive a re-run.
+	values, err := common.ReadConfigFile()
+	if err != nil {
+		values = map[string]string{}
+	}
+	oauthActive := mergeInitConfig(values, apiUrl, clientID, authToken, companyID)
 
-	if err := os.WriteFile(configPath, []byte(content), 0600); err != nil {
+	if err := common.WriteConfigFile(values); err != nil {
 		return fmt.Errorf("failed to write config file: %w", err)
 	}
 
@@ -128,6 +133,11 @@ func runInit(cmd *cobra.Command, args []string) error {
 
 	fmt.Println()
 	fmt.Printf("Config saved to %s\n", configPath)
+	if oauthActive {
+		fmt.Println()
+		fmt.Println("Warning: an OAuth session from 'blue login' is still saved and takes")
+		fmt.Println("precedence over these API credentials. Run 'blue logout' to use them.")
+	}
 	fmt.Println()
 
 	// Test the connection
@@ -160,4 +170,20 @@ func runInit(cmd *cobra.Command, args []string) error {
 	fmt.Println("You're all set. Try: blue workspaces list --simple")
 
 	return nil
+}
+
+// mergeInitConfig applies init's values to an existing config map in place.
+// OAUTH_*, COMPANIES and DEFAULT_WORKSPACE_ID are preserved, except that the
+// default workspace is dropped when the company changes (it belongs to the
+// old company). It reports whether an OAuth session remains, which outranks
+// the PAT credentials just written.
+func mergeInitConfig(values map[string]string, apiUrl, clientID, authToken, companyID string) bool {
+	if prev := values["COMPANY_ID"]; prev != companyID {
+		delete(values, "DEFAULT_WORKSPACE_ID")
+	}
+	values["API_URL"] = apiUrl
+	values["AUTH_TOKEN"] = authToken
+	values["CLIENT_ID"] = clientID
+	values["COMPANY_ID"] = companyID
+	return values["OAUTH_ACCESS_TOKEN"] != ""
 }

@@ -159,6 +159,13 @@ func applyDefaultWorkspace(cmd *cobra.Command) {
 	if flag == nil || flag.Changed {
 		return
 	}
+	// The default workspace belongs to the company saved in config.env; do
+	// not apply it under a different company selected with --company.
+	if override, _ := cmd.Flags().GetString("company"); override != "" {
+		if saved, err := common.GetActiveCompany(); err != nil || saved != override {
+			return
+		}
+	}
 	workspace := common.LoadDefaultWorkspace()
 	if workspace == "" {
 		return
