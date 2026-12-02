@@ -87,3 +87,40 @@ func TestValidateCreateActions(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestMergeActionAuthValueOnlyRotatesToken(t *testing.T) {
+	ex := parseExisting(t, `{"type":"MAKE_HTTP_REQUEST","httpOption":{"url":"https://old","method":"POST","authorizationType":"BEARER_TOKEN","authorizationBearerToken":"tok"}}`)
+	a, err := mergeAction(1, actionFlags{HttpAuthValue: "NEW", DueIn: -1}, ex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.HttpOption.AuthorizationType != "BEARER_TOKEN" || a.HttpOption.AuthorizationBearerToken != "NEW" {
+		t.Fatalf("unexpected %+v", a.HttpOption)
+	}
+}
+
+func TestMergeActionKeepsCopyChecklistAndCustomField(t *testing.T) {
+	ex := parseExisting(t, `{"type":"COPY_TODO","customField":{"id":"cf1"},"customFieldOptions":[{"id":"o1"}],"portableDocument":{"id":"pd1"},"metadata":{"copyTodoOptions":["TAGS"],"checklists":[{"title":"C","position":1}]}}`)
+	a, err := mergeAction(1, actionFlags{Color: "red", DueIn: 3}, ex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.CustomFieldID != "cf1" || len(a.CustomFieldOptionIDs) != 1 || a.PortableDocumentID != "pd1" ||
+		a.Metadata == nil || len(a.Metadata.CopyTodoOptions) != 1 || len(a.Metadata.Checklists) != 1 {
+		t.Fatalf("unexpected %+v", a)
+	}
+}
+
+func TestMergeTriggerKeepsCustomFieldAndTodos(t *testing.T) {
+	var ex existingAutomation
+	if err := json.Unmarshal([]byte(`{"trigger":{"type":"CUSTOM_FIELD_ADDED","customField":{"id":"cf1"},"customFieldOptions":[{"id":"o1"}],"todos":[{"id":"t1"}]}}`), &ex); err != nil {
+		t.Fatal(err)
+	}
+	tr, err := mergeTrigger(triggerFlags{Color: "blue"}, &ex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr.CustomFieldID != "cf1" || len(tr.CustomFieldOptionIDs) != 1 || len(tr.TodoIDs) != 1 {
+		t.Fatalf("unexpected %+v", tr)
+	}
+}

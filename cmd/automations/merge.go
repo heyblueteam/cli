@@ -24,23 +24,31 @@ type existingAutomation struct {
 		Metadata *struct {
 			IncompleteOnly *bool `json:"incompleteOnly"`
 		} `json:"metadata"`
-		TodoList  *existingID  `json:"todoList"`
-		Tags      []existingID `json:"tags"`
-		Assignees []existingID `json:"assignees"`
+		TodoList           *existingID  `json:"todoList"`
+		Tags               []existingID `json:"tags"`
+		Assignees          []existingID `json:"assignees"`
+		CustomField        *existingID  `json:"customField"`
+		CustomFieldOptions []existingID `json:"customFieldOptions"`
+		Todos              []existingID `json:"todos"`
 	} `json:"trigger"`
 	Actions []existingAction `json:"actions"`
 }
 
 type existingAction struct {
-	Type              string       `json:"type"`
-	DuedIn            *int         `json:"duedIn"`
-	Color             *string      `json:"color"`
-	AssigneeTriggerer *string      `json:"assigneeTriggerer"`
-	TodoList          *existingID  `json:"todoList"`
-	Tags              []existingID `json:"tags"`
-	Assignees         []existingID `json:"assignees"`
-	Metadata          *struct {
-		Email *struct {
+	Type               string       `json:"type"`
+	DuedIn             *int         `json:"duedIn"`
+	Color              *string      `json:"color"`
+	AssigneeTriggerer  *string      `json:"assigneeTriggerer"`
+	TodoList           *existingID  `json:"todoList"`
+	Tags               []existingID `json:"tags"`
+	Assignees          []existingID `json:"assignees"`
+	CustomField        *existingID  `json:"customField"`
+	CustomFieldOptions []existingID `json:"customFieldOptions"`
+	PortableDocument   *existingID  `json:"portableDocument"`
+	Metadata           *struct {
+		CopyTodoOptions []string                   `json:"copyTodoOptions"`
+		Checklists      []AutomationChecklistInput `json:"checklists"`
+		Email           *struct {
 			From        *string                          `json:"from"`
 			To          []string                         `json:"to"`
 			Cc          []string                         `json:"cc"`
@@ -97,6 +105,9 @@ func fetchExistingAutomation(client *common.Client, id string) (*existingAutomat
 						todoList { id }
 						tags { id }
 						assignees { id }
+						customField { id }
+						customFieldOptions { id }
+						todos { id }
 					}
 					actions {
 						type
@@ -106,7 +117,14 @@ func fetchExistingAutomation(client *common.Client, id string) (*existingAutomat
 						todoList { id }
 						tags { id }
 						assignees { id }
+						customField { id }
+						customFieldOptions { id }
+						portableDocument { id }
 						metadata {
+							... on AutomationActionMetadataCopyTodo { copyTodoOptions }
+							... on AutomationActionMetadataCreateChecklist {
+								checklists { title position checklistItems { title position duedIn assigneeIds } }
+							}
 							... on AutomationActionMetadataSendEmail {
 								email { from to cc bcc replyTo subject content attachments { uid name size type extension } }
 							}
@@ -201,6 +219,17 @@ func mergeTrigger(f triggerFlags, ex *existingAutomation) (*CreateAutomationTrig
 	if t.TodoListID == "" && same && ex.Trigger.TodoList != nil {
 		t.TodoListID = ex.Trigger.TodoList.ID
 	}
+	if same {
+		if ex.Trigger.CustomField != nil {
+			t.CustomFieldID = ex.Trigger.CustomField.ID
+		}
+		if len(ex.Trigger.CustomFieldOptions) > 0 {
+			t.CustomFieldOptionIDs = existingIDs(ex.Trigger.CustomFieldOptions)
+		}
+		if len(ex.Trigger.Todos) > 0 {
+			t.TodoIDs = existingIDs(ex.Trigger.Todos)
+		}
+	}
 	return t, nil
 }
 
@@ -281,6 +310,11 @@ func mergeAction(n int, f actionFlags, ex *existingAction) (CreateAutomationActi
 		}
 	}
 
+	// Rotating only the auth value keeps the stored auth type.
+	if same && hasHTTP && f.HttpAuthValue != "" && f.HttpAuthType == "" && ex.HttpOption.AuthorizationType != nil {
+		f.HttpAuthType = *ex.HttpOption.AuthorizationType
+	}
+
 	a := buildCreateAction(typ, f.Color, f.TodoList, f.Tags, f.Assignees,
 		f.EmailFrom, f.EmailTo, f.EmailSubject, f.EmailContent,
 		f.HttpURL, f.HttpMethod, f.HttpContentType, f.HttpBody,
@@ -294,6 +328,26 @@ func mergeAction(n int, f actionFlags, ex *existingAction) (CreateAutomationActi
 		if ex.AssigneeTriggerer != nil {
 			v := *ex.AssigneeTriggerer
 			a.AssigneeTriggerer = &v
+		}
+		if ex.CustomField != nil {
+			a.CustomFieldID = ex.CustomField.ID
+		}
+		if len(ex.CustomFieldOptions) > 0 {
+			a.CustomFieldOptionIDs = existingIDs(ex.CustomFieldOptions)
+		}
+		if ex.PortableDocument != nil {
+			a.PortableDocumentID = ex.PortableDocument.ID
+		}
+		if ex.Metadata != nil && (len(ex.Metadata.CopyTodoOptions) > 0 || len(ex.Metadata.Checklists) > 0) {
+			if a.Metadata == nil {
+				a.Metadata = &AutomationActionMetadataInput{}
+			}
+			if len(ex.Metadata.CopyTodoOptions) > 0 {
+				a.Metadata.CopyTodoOptions = ex.Metadata.CopyTodoOptions
+			}
+			if len(ex.Metadata.Checklists) > 0 {
+				a.Metadata.Checklists = ex.Metadata.Checklists
+			}
 		}
 		if hasEmail && a.Metadata != nil && a.Metadata.Email != nil {
 			e := ex.Metadata.Email

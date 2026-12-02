@@ -20,6 +20,7 @@ type CreateAutomationTriggerInput struct {
 	Type                 string                          `json:"type"`
 	TodoListID           string                          `json:"todoListId,omitempty"`
 	Color                *string                         `json:"color,omitempty"`
+	CustomFieldID        string                          `json:"customFieldId,omitempty"`
 	Metadata             *AutomationTriggerMetadataInput `json:"metadata"`
 	TagIDs               []string                        `json:"tagIds,omitempty"`
 	AssigneeIDs          []string                        `json:"assigneeIds,omitempty"`
@@ -39,6 +40,8 @@ type CreateAutomationActionInput struct {
 	TodoListID           string                         `json:"todoListId,omitempty"`
 	TagIDs               []string                       `json:"tagIds,omitempty"`
 	AssigneeIDs          []string                       `json:"assigneeIds,omitempty"`
+	CustomFieldID        string                         `json:"customFieldId,omitempty"`
+	PortableDocumentID   string                         `json:"portableDocumentId,omitempty"`
 	CustomFieldOptionIDs []string                       `json:"customFieldOptionIds,omitempty"`
 	Metadata             *AutomationActionMetadataInput `json:"metadata"`
 	HttpOption           *HttpOptionInput               `json:"httpOption"`
