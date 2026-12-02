@@ -84,8 +84,8 @@ type AutomationChecklistItemInput struct {
 
 type HttpOptionInput struct {
 	URL                      string             `json:"url"`
-	Method                   string             `json:"method"`
-	ContentType              string             `json:"contentType"`
+	Method                   string             `json:"method,omitempty"`
+	ContentType              string             `json:"contentType,omitempty"`
 	Headers                  []HttpHeaderInput  `json:"headers,omitempty"`
 	Parameters               []HttpParameterInput `json:"parameters,omitempty"`
 	Body                     string             `json:"body,omitempty"`
@@ -643,6 +643,29 @@ func executeCreateAutomation(client *common.Client, input CreateAutomationInput)
 	return &response.CreateAutomation, nil
 }
 
+// validateCreateActions checks the required per-type fields of every built action.
+func validateCreateActions(actions []CreateAutomationActionInput) error {
+	for i, a := range actions {
+		switch a.Type {
+		case "SEND_EMAIL":
+			if a.Metadata == nil || a.Metadata.Email == nil {
+				if len(actions) == 1 {
+					return fmt.Errorf("--email-to is required for SEND_EMAIL actions")
+				}
+				return fmt.Errorf("action %d: --email-to (or --action%d-email-to) is required for SEND_EMAIL actions", i+1, i+1)
+			}
+		case "MAKE_HTTP_REQUEST":
+			if a.HttpOption == nil {
+				if len(actions) == 1 {
+					return fmt.Errorf("--http-url is required for MAKE_HTTP_REQUEST actions")
+				}
+				return fmt.Errorf("action %d: --http-url (or --action%d-http-url) is required for MAKE_HTTP_REQUEST actions", i+1, i+1)
+			}
+		}
+	}
+	return nil
+}
+
 func runCreate(cmd *cobra.Command, args []string) error {
 	if createWorkspace == "" {
 		return fmt.Errorf("workspace ID is required. Use --workspace flag")
@@ -745,14 +768,23 @@ func runCreate(cmd *cobra.Command, args []string) error {
 			act1HttpContentType = createHttpContentType
 			act1HttpBody = createHttpBody
 		}
+		// Headers, params and auth have no numbered flags; the unnumbered ones apply to action 1.
+		act1HttpHeaders := createHttpHeaders
+		act1HttpParams := createHttpParams
+		act1HttpAuthType := createHttpAuthType
+		act1HttpAuthValue := createHttpAuthValue
 
 		if act1Type != "" {
-			actions = append(actions, buildCreateAction(
+			action1 := buildCreateAction(
 				act1Type, act1Color, act1TodoList, act1Tags, act1Assignees,
 				act1EmailFrom, act1EmailTo, act1EmailSubject, act1EmailContent,
 				act1HttpURL, act1HttpMethod, act1HttpContentType, act1HttpBody,
-				"", "", "", "",
-			))
+				act1HttpHeaders, act1HttpParams, act1HttpAuthType, act1HttpAuthValue,
+			)
+			if createActionDueIn > 0 {
+				action1.DuedIn = &createActionDueIn
+			}
+			actions = append(actions, action1)
 		}
 		if createAction2Type != "" {
 			actions = append(actions, buildCreateAction(
@@ -782,6 +814,10 @@ func runCreate(cmd *cobra.Command, args []string) error {
 			action.DuedIn = &createActionDueIn
 		}
 		actions = append(actions, action)
+	}
+
+	if err := validateCreateActions(actions); err != nil {
+		return err
 	}
 
 	input := CreateAutomationInput{
