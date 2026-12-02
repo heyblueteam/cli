@@ -20,11 +20,13 @@ var (
 	copyForm      string
 	copyWorkspace string
 	copySimple    bool
+	copyTitle     string
 )
 
 func init() {
 	copyCmd.Flags().StringVarP(&copyForm, "form", "f", "", "Form ID to copy (required)")
 	copyCmd.Flags().StringVarP(&copyWorkspace, "workspace", "w", "", "Workspace ID or slug (required)")
+	copyCmd.Flags().StringVar(&copyTitle, "title", "", "Title for the copied form")
 	copyCmd.Flags().BoolVarP(&copySimple, "simple", "s", false, "Simple output format")
 }
 
@@ -51,8 +53,12 @@ func runCopy(cmd *cobra.Command, args []string) error {
 		}
 	` + formDetailFragment
 
+	projectID, err := client.ResolveProjectID(copyWorkspace)
+	if err != nil {
+		return err
+	}
 	variables := map[string]interface{}{
-		"input": map[string]interface{}{"formId": copyForm},
+		"input": copyInput(copyForm, projectID, copyTitle),
 	}
 
 	var resp struct {
@@ -63,4 +69,12 @@ func runCopy(cmd *cobra.Command, args []string) error {
 	}
 	printFormDetail(&resp.CopyForm, copySimple)
 	return nil
+}
+
+func copyInput(formID, projectID, title string) map[string]interface{} {
+	input := map[string]interface{}{"formId": formID, "projectId": projectID}
+	if title != "" {
+		input["title"] = title
+	}
+	return input
 }
