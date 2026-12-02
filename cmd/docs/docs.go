@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/heyblueteam/cli/internal/apidocs"
 	"github.com/spf13/cobra"
@@ -263,8 +264,14 @@ func scoreDocument(doc apidocs.Document, markdown, query string) (int, string) {
 }
 
 func snippet(markdown, query string, terms []string) string {
-	plain := cleanMarkdown(markdown)
-	plainLower := strings.ToLower(plain)
+	// Work on runes so cuts never split a multi-byte character, and lower-case
+	// rune by rune so offsets in the lowered text match the original.
+	plainRunes := []rune(cleanMarkdown(markdown))
+	lowerRunes := make([]rune, len(plainRunes))
+	for i, r := range plainRunes {
+		lowerRunes[i] = unicode.ToLower(r)
+	}
+	plainLower := string(lowerRunes)
 	idx := strings.Index(plainLower, query)
 	if idx == -1 {
 		for _, term := range terms {
@@ -277,19 +284,20 @@ func snippet(markdown, query string, terms []string) string {
 	if idx == -1 {
 		return ""
 	}
+	idx = utf8.RuneCountInString(plainLower[:idx])
 	start := idx - 80
 	if start < 0 {
 		start = 0
 	}
 	end := idx + 160
-	if end > len(plain) {
-		end = len(plain)
+	if end > len(plainRunes) {
+		end = len(plainRunes)
 	}
-	value := strings.TrimSpace(plain[start:end])
+	value := strings.TrimSpace(string(plainRunes[start:end]))
 	if start > 0 {
 		value = "..." + value
 	}
-	if end < len(plain) {
+	if end < len(plainRunes) {
 		value += "..."
 	}
 	return value

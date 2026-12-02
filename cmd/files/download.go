@@ -248,6 +248,8 @@ func downloadAndZipFiles(client *common.Client, files []common.File, zipPath str
 		err      error
 	}
 
+	zipNames := uniqueZipNames(files)
+
 	jobs := make(chan downloadJob, len(files))
 	results := make(chan downloadResult, len(files))
 
@@ -263,14 +265,9 @@ func downloadAndZipFiles(client *common.Client, files []common.File, zipPath str
 				fileURL := fmt.Sprintf("https://api.blue.app/uploads/%s", job.file.UID)
 				data, err := client.DownloadFile(fileURL)
 
-				filename := job.file.Name
-				if job.file.Extension != "" && !strings.HasSuffix(strings.ToLower(filename), strings.ToLower(job.file.Extension)) {
-					filename = fmt.Sprintf("%s.%s", filename, job.file.Extension)
-				}
-
 				results <- downloadResult{
 					index:    job.index,
-					filename: filename,
+					filename: zipNames[job.index],
 					data:     data,
 					err:      err,
 				}
@@ -303,7 +300,7 @@ func downloadAndZipFiles(client *common.Client, files []common.File, zipPath str
 		}
 
 		zipMutex.Lock()
-		writer, err := zipWriter.Create(sanitizeFilename(result.filename))
+		writer, err := zipWriter.Create(result.filename)
 		if err != nil {
 			zipMutex.Unlock()
 			common.PrintError(fmt.Sprintf("Failed to add %s to zip: %v", result.filename, err))
@@ -331,6 +328,35 @@ func downloadAndZipFiles(client *common.Client, files []common.File, zipPath str
 	}
 
 	return nil
+}
+
+// uniqueZipNames returns one sanitized zip entry name per file, in input order.
+// Blue allows several files with the same name, so repeats get " (n)" before
+// the extension instead of overwriting each other on extraction.
+func uniqueZipNames(files []common.File) []string {
+	names := make([]string, len(files))
+	used := make(map[string]bool, len(files))
+	for i, file := range files {
+		filename := file.Name
+		if file.Extension != "" && !strings.HasSuffix(strings.ToLower(filename), strings.ToLower(file.Extension)) {
+			filename = fmt.Sprintf("%s.%s", filename, file.Extension)
+		}
+		name := sanitizeFilename(filename)
+		if used[strings.ToLower(name)] {
+			ext := filepath.Ext(name)
+			base := strings.TrimSuffix(name, ext)
+			for n := 1; ; n++ {
+				candidate := fmt.Sprintf("%s (%d)%s", base, n, ext)
+				if !used[strings.ToLower(candidate)] {
+					name = candidate
+					break
+				}
+			}
+		}
+		used[strings.ToLower(name)] = true
+		names[i] = name
+	}
+	return names
 }
 
 // sanitizeFilename removes or replaces invalid characters from filename

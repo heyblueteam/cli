@@ -80,7 +80,11 @@ func appURL(path string) (string, error) {
 }
 
 func orgPath(client *common.Client, path string) (string, error) {
-	return appURL("/org/" + url.PathEscape(client.GetCompanyID()) + "/" + strings.TrimLeft(path, "/"))
+	companyID := client.GetCompanyID()
+	if companyID == "" {
+		return "", fmt.Errorf("no company configured. Pass --company or run 'blue context' to select one")
+	}
+	return appURL("/org/" + url.PathEscape(companyID) + "/" + strings.TrimLeft(path, "/"))
 }
 
 func workspacePath(client *common.Client, workspace, path string) (string, error) {
