@@ -50,21 +50,24 @@ func runUserIDs(cmd *cobra.Command, args []string) error {
 }
 
 func fetchProjectUsers(client *common.Client, projectID string) ([]idRow, error) {
-	query := `query ProjectUserIDs($projectId: String!, $first: Int!) {
-		projectUserList(filter: { projectIds: [$projectId] }, first: $first, orderBy: firstName_ASC) {
-			items { id uid firstName lastName fullName email }
+	query := `query ProjectUserIDs($projectId: String!, $search: String, $first: Int!) {
+		projectUserList(projectId: $projectId, search: $search, first: $first, orderBy: firstName_ASC) {
+			users { id uid firstName lastName fullName email }
 		}
 	}`
-	variables := map[string]interface{}{"projectId": projectID, "first": idsLimit}
+	variables := map[string]interface{}{"projectId": projectID, "search": nil, "first": idsLimit}
+	if idsSearch != "" {
+		variables["search"] = idsSearch
+	}
 	var response struct {
 		ProjectUserList struct {
-			Items []common.User `json:"items"`
+			Users []common.User `json:"users"`
 		} `json:"projectUserList"`
 	}
 	if err := client.ExecuteQueryWithResult(query, variables, &response); err != nil {
 		return nil, fmt.Errorf("failed to look up user IDs: %w", err)
 	}
-	return userRows(response.ProjectUserList.Items, projectID), nil
+	return userRows(response.ProjectUserList.Users, projectID), nil
 }
 
 func fetchCompanyUsers(client *common.Client) ([]idRow, error) {

@@ -74,7 +74,13 @@ func runList(cmd *cobra.Command, args []string) error {
 		pInfo = getProjectInfo(client, listWorkspace)
 		projectDisplay := getProjectDisplayName(pInfo)
 		fmt.Printf("Fetching users from workspace %s...\n", projectDisplay)
-		users, totalCount, err2 = getProjectUsers(client, listWorkspace, listFirst, listSearch)
+		client.SetProject(listWorkspace)
+		projectID, err := client.ResolveProjectID(listWorkspace)
+		if err != nil {
+			return fmt.Errorf("failed to resolve workspace: %w", err)
+		}
+		client.SetProject(projectID)
+		users, totalCount, err2 = getProjectUsers(client, projectID, listFirst, listSearch)
 	} else {
 		companyDisplay := getCompanyDisplayName(cInfo)
 		fmt.Printf("Fetching company-wide users (%s)...\n", companyDisplay)
@@ -190,16 +196,10 @@ func runList(cmd *cobra.Command, args []string) error {
 
 // getProjectUsers fetches users from a specific project using projectUserList
 func getProjectUsers(client *common.Client, projectID string, first int, search string) ([]common.User, int, error) {
-	query := fmt.Sprintf(`
-		query ProjectUserList {
-			projectUserList(
-				filter: {
-					projectIds: ["%s"]
-				}
-				first: %d
-				orderBy: firstName_ASC
-			) {
-				items {
+	query := `
+		query ProjectUserList($projectId: String!, $search: String, $first: Int) {
+			projectUserList(projectId: $projectId, search: $search, first: $first, orderBy: firstName_ASC) {
+				users {
 					id
 					uid
 					firstName
@@ -210,19 +210,22 @@ func getProjectUsers(client *common.Client, projectID string, first int, search 
 				totalCount
 			}
 		}
-	`, projectID, first)
+	`
 
-	variables := map[string]interface{}{}
+	variables := map[string]interface{}{"projectId": projectID, "search": nil, "first": first}
+	if search != "" {
+		variables["search"] = search
+	}
 
 	var response struct {
 		ProjectUserList struct {
-			Items      []common.User `json:"items"`
+			Users      []common.User `json:"users"`
 			TotalCount int           `json:"totalCount"`
 		} `json:"projectUserList"`
 	}
 
 	if err := client.ExecuteQueryWithResult(query, variables, &response); err == nil {
-		return response.ProjectUserList.Items, response.ProjectUserList.TotalCount, nil
+		return response.ProjectUserList.Users, response.ProjectUserList.TotalCount, nil
 	}
 
 	// Fallback: Try userList with project filter
