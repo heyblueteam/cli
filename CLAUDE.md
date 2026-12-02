@@ -541,7 +541,7 @@ blue domains domains update --domain <ID> --name app2.example.com
 blue domains domains delete --domain <ID> --confirm
 blue domains smtp list
 blue domains smtp verify --host smtp.example.com --port 587 \
-  --username user --password pass --sender-name "Acme" --sender-email no-reply@acme.com
+  --username user --password pass
 blue domains templates list
 blue domains templates get --type INVITATION
 blue domains templates test --template <ID> --email you@example.com

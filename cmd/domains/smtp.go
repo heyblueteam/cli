@@ -9,7 +9,7 @@ import (
 var smtpListCmd = &cobra.Command{Use: "list", Short: "List SMTP credentials", RunE: runSmtpList}
 var smtpVerifyCmd = &cobra.Command{Use: "verify", Short: "Verify SMTP connection settings", RunE: runSmtpVerify}
 
-var smtpHost, smtpUsername, smtpPassword, smtpSenderName, smtpSenderEmail string
+var smtpHost, smtpUsername, smtpPassword string
 var smtpPort int
 
 func init() {
@@ -17,8 +17,6 @@ func init() {
 	smtpVerifyCmd.Flags().IntVar(&smtpPort, "port", 587, "SMTP port")
 	smtpVerifyCmd.Flags().StringVar(&smtpUsername, "username", "", "SMTP username (required)")
 	smtpVerifyCmd.Flags().StringVar(&smtpPassword, "password", "", "SMTP password (required)")
-	smtpVerifyCmd.Flags().StringVar(&smtpSenderName, "sender-name", "", "Sender name")
-	smtpVerifyCmd.Flags().StringVar(&smtpSenderEmail, "sender-email", "", "Sender email")
 }
 
 func runSmtpList(cmd *cobra.Command, args []string) error {
@@ -50,12 +48,6 @@ func runSmtpVerify(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	input := map[string]interface{}{"host": smtpHost, "port": smtpPort, "username": smtpUsername, "password": smtpPassword}
-	if smtpSenderName != "" {
-		input["senderName"] = smtpSenderName
-	}
-	if smtpSenderEmail != "" {
-		input["senderEmail"] = smtpSenderEmail
-	}
 	var response struct {
 		VerifySmtpCredential bool `json:"verifySmtpCredential"`
 	}

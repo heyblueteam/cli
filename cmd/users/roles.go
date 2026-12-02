@@ -148,7 +148,11 @@ func runRoles(cmd *cobra.Command, args []string) error {
 
 	roles := response.ProjectUserRoles
 
-	if len(roles) == 0 {
+	if roles == nil {
+		roles = []ProjectUserRole{}
+	}
+
+	if len(roles) == 0 && rolesFormat != "json" && rolesFormat != "csv" {
 		fmt.Println("No custom user roles found.")
 		return nil
 	}
